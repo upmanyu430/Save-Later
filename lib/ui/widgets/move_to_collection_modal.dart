@@ -68,11 +68,11 @@ class _MoveToCollectionModalState extends ConsumerState<MoveToCollectionModal> {
 
   BoxDecoration _optionDecoration(AppColors colors, bool isSelected) {
     return BoxDecoration(
-      color: isSelected ? colors.selectedSurface : colors.card,
-      borderRadius: BorderRadius.circular(10),
+      color: isSelected ? colors.selectedSurface : colors.surfaceSubtle,
+      borderRadius: BorderRadius.circular(26),
       border: Border.all(
-        color: isSelected ? colors.selectedBorder : Colors.transparent,
-        width: 1.5,
+        color: isSelected ? colors.selectedBorder : colors.divider,
+        width: isSelected ? 2.0 : 1.0,
       ),
     );
   }
@@ -254,6 +254,7 @@ class _MoveToCollectionModalState extends ConsumerState<MoveToCollectionModal> {
                                         child: Tooltip(
                                           message: col.name,
                                           child: Container(
+                                            constraints: const BoxConstraints(minHeight: 52),
                                             margin: const EdgeInsets.symmetric(
                                                 horizontal: AppDimensions.modalFolderOptionHorizontalMargin),
                                             padding: const EdgeInsets.symmetric(
@@ -268,7 +269,7 @@ class _MoveToCollectionModalState extends ConsumerState<MoveToCollectionModal> {
                                                   height: AppDimensions.modalFolderOptionIconBoxSize,
                                                   decoration: BoxDecoration(
                                                     color: col.color,
-                                                    borderRadius: BorderRadius.circular(6),
+                                                    borderRadius: BorderRadius.circular(10),
                                                     border: Border.all(
                                                       color: colors.border,
                                                       width: 1.8,

@@ -145,29 +145,31 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // Check collection tile in MoveToCollectionModal (unselected should have transparent border)
+    // Check collection tile in MoveToCollectionModal matches pill styling (52dp height, 26dp radius, subtle surface)
     expect(find.byKey(const ValueKey('collection_unsorted')), findsNothing);
     final colFinder = find.byKey(const ValueKey('collection_2'));
     expect(colFinder, findsOneWidget);
-    final colContainer = tester.widget<Container>(
-      find.descendant(of: colFinder, matching: find.byType(Container)).first,
-    );
+    final colContainerFinder = find.descendant(of: colFinder, matching: find.byType(Container)).first;
+    final colContainer = tester.widget<Container>(colContainerFinder);
     expect(colContainer.margin, const EdgeInsets.symmetric(horizontal: AppDimensions.modalFolderOptionHorizontalMargin));
     expect(colContainer.padding, const EdgeInsets.symmetric(horizontal: 14, vertical: AppDimensions.modalFolderOptionVerticalPadding));
+    expect(tester.getSize(colContainerFinder).height, equals(52.0));
     final unselectedDec = colContainer.decoration as BoxDecoration;
-    expect(unselectedDec.color, Colors.white);
-    expect((unselectedDec.border as Border).top.color, Colors.transparent);
+    expect(unselectedDec.color, const Color(0xFFF0F0F0));
+    expect(unselectedDec.borderRadius, BorderRadius.circular(26));
+    expect((unselectedDec.border as Border).top.color, const Color(0xFFE6E1DA));
+    expect((unselectedDec.border as Border).top.width, 1.0);
 
     // Tap on collection to select it and verify yellow selection colors
     await tester.tap(colFinder);
     await tester.pumpAndSettle();
 
-    final selectedCol = tester.widget<Container>(
-      find.descendant(of: colFinder, matching: find.byType(Container)).first,
-    );
+    final selectedCol = tester.widget<Container>(colContainerFinder);
     final dec = selectedCol.decoration as BoxDecoration;
     expect(dec.color, const Color(0xFFFFF4D0));
+    expect(dec.borderRadius, BorderRadius.circular(26));
     expect((dec.border as Border).top.color, const Color(0xFFFDD164));
+    expect((dec.border as Border).top.width, 2.0);
     expect(
       find.descendant(of: colFinder, matching: find.byIcon(Icons.check_circle_outline)),
       findsNothing,
