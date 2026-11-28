@@ -91,7 +91,7 @@
   "@moveTo": {
     "description": "Title of move modal"
   },
-  "selectedCount": "{count} select...",
+  "selectedCount": "{count} selected",
   "@selectedCount": {
     "description": "Count of selected items in select mode",
     "placeholders": {

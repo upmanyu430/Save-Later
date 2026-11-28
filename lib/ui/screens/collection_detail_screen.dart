@@ -404,10 +404,13 @@ class _CollectionDetailScreenState extends ConsumerState<CollectionDetailScreen>
                             Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
-                                Text(
-                                  l10n.selectedCount(_selectedIds.length),
-                                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: colors.textPrimary),
+                                Expanded(
+                                  child: Text(
+                                    l10n.selectedCount(_selectedIds.length),
+                                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: colors.textPrimary),
+                                  ),
                                 ),
+                                const SizedBox(width: AppDimensions.paddingSm),
                                 _buildSelectButton(l10n.cancel, onTap: () {
                                   setState(() {
                                     _isSelectMode = false;
