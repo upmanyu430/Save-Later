@@ -382,6 +382,31 @@ void main() {
     await tester.tap(find.text('Got it'));
     await tester.pumpAndSettle();
 
+    // Tap Backup & Restore -> opens BackupRestoreModal with 55dp pill-rounded sheet shape
+    await tester.tap(find.text('Backup & Restore'));
+    await tester.pumpAndSettle();
+    expect(find.text('Export Bookmarks (HTML)'), findsOneWidget);
+
+    final backupModalContainer = tester
+        .widgetList<Container>(find.byType(Container))
+        .firstWhere(
+          (c) =>
+              c.decoration is BoxDecoration &&
+              (c.decoration as BoxDecoration).borderRadius ==
+                  BorderRadius.circular(55),
+        );
+    final backupModalDecoration =
+        backupModalContainer.decoration as BoxDecoration;
+    expect(backupModalDecoration.borderRadius, BorderRadius.circular(55));
+    expect(
+      backupModalDecoration.border,
+      Border.all(color: AppTheme.border, width: 2.5),
+    );
+    expect(backupModalDecoration.boxShadow, isNull);
+
+    await tester.tap(find.byIcon(Icons.close));
+    await tester.pumpAndSettle();
+
     // Tap Rate Save Later on Google Play -> opens Coming Soon modal
     final rateTile = find.text('Rate Save Later on Google Play');
     await tester.ensureVisible(rateTile);
