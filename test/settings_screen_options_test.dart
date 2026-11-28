@@ -258,6 +258,36 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Choose Language'), findsOneWidget);
+
+    final langModalContainer = tester
+        .widgetList<Container>(find.byType(Container))
+        .firstWhere(
+          (c) =>
+              c.decoration is BoxDecoration &&
+              (c.decoration as BoxDecoration).borderRadius ==
+                  BorderRadius.circular(55),
+        );
+    final langModalDecoration = langModalContainer.decoration as BoxDecoration;
+    expect(langModalDecoration.borderRadius, BorderRadius.circular(55));
+    expect(
+      langModalDecoration.border,
+      Border.all(color: AppTheme.border, width: 2.5),
+    );
+    expect(langModalDecoration.boxShadow, isNull);
+
+    final spanishRowContainer = tester
+        .widgetList<Container>(
+          find.ancestor(
+            of: find.text('Español'),
+            matching: find.byType(Container),
+          ),
+        )
+        .firstWhere((c) => c.decoration is BoxDecoration);
+    expect(
+      (spanishRowContainer.decoration as BoxDecoration).borderRadius,
+      BorderRadius.circular(AppDimensions.radiusXxl),
+    );
+
     await tester.tap(find.text('Español'));
     await tester.pumpAndSettle();
 
