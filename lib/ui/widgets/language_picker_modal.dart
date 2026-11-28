@@ -132,8 +132,7 @@ class LanguagePickerModal extends ConsumerWidget {
                     return Material(
                       color: Colors.transparent,
                       child: InkWell(
-                        borderRadius:
-                            BorderRadius.circular(AppDimensions.radiusXxl),
+                        borderRadius: BorderRadius.circular(26),
                         onTap: () async {
                           await ref
                               .read(appSettingsProvider.notifier)
@@ -146,14 +145,13 @@ class LanguagePickerModal extends ConsumerWidget {
                           constraints: const BoxConstraints(minHeight: 52),
                           padding: const EdgeInsets.symmetric(
                             horizontal: 18,
-                            vertical: AppDimensions.paddingSm,
+                            vertical: 4,
                           ),
                           decoration: BoxDecoration(
                             color: isSelected
                                 ? colors.selectedSurface
                                 : colors.surfaceSubtle,
-                            borderRadius:
-                                BorderRadius.circular(AppDimensions.radiusXxl),
+                            borderRadius: BorderRadius.circular(26),
                             border: Border.all(
                               color: isSelected
                                   ? colors.selectedBorder
@@ -165,28 +163,30 @@ class LanguagePickerModal extends ConsumerWidget {
                             children: [
                               Expanded(
                                 child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  mainAxisAlignment: MainAxisAlignment.center,
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Text(
                                       option.nativeName,
                                       style: TextStyle(
                                         fontSize: 15,
+                                        height: 1.2,
                                         fontWeight: FontWeight.w800,
                                         color: colors.textPrimary,
                                       ),
                                     ),
                                     if (option.englishName !=
-                                        option.nativeName) ...[
-                                      const SizedBox(height: 1),
+                                        option.nativeName)
                                       Text(
                                         option.englishName,
                                         style: TextStyle(
                                           fontSize: 12,
+                                          height: 1.2,
                                           fontWeight: FontWeight.w500,
                                           color: colors.textSecondary,
                                         ),
                                       ),
-                                    ],
                                   ],
                                 ),
                               ),

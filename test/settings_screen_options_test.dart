@@ -275,17 +275,26 @@ void main() {
     );
     expect(langModalDecoration.boxShadow, isNull);
 
-    final spanishRowContainer = tester
-        .widgetList<Container>(
-          find.ancestor(
-            of: find.text('Español'),
-            matching: find.byType(Container),
-          ),
+    final englishRowFinder = find
+        .ancestor(
+          of: find.text('English').last,
+          matching: find.byType(Container),
         )
-        .firstWhere((c) => c.decoration is BoxDecoration);
+        .first;
+    final spanishRowFinder = find
+        .ancestor(
+          of: find.text('Español'),
+          matching: find.byType(Container),
+        )
+        .first;
+    final spanishRowContainer = tester.widget<Container>(spanishRowFinder);
     expect(
       (spanishRowContainer.decoration as BoxDecoration).borderRadius,
-      BorderRadius.circular(AppDimensions.radiusXxl),
+      BorderRadius.circular(26),
+    );
+    expect(
+      tester.getSize(spanishRowFinder).height,
+      equals(tester.getSize(englishRowFinder).height),
     );
 
     await tester.tap(find.text('Español'));
