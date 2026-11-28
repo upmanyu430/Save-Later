@@ -1078,8 +1078,10 @@ class _AddLinkModalState extends ConsumerState<AddLinkModal>
         builder: (innerContext, bottomInset, safeBottom, child) {
           final idleBottom =
               AppDimensions.modalActionButtonBottomPadding + safeBottom;
-          final bottomPadding =
-              (idleBottom - bottomInset).clamp(16.0, idleBottom);
+          final bottomPadding = (idleBottom - bottomInset).clamp(
+            AppDimensions.modalActionButtonBottomPadding,
+            idleBottom,
+          );
 
           return Container(
             clipBehavior: Clip.antiAlias,

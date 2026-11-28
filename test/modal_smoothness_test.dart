@@ -721,7 +721,10 @@ void main() {
         await tester.pump();
         final fullImePadding =
             (findAddLinkCard().padding! as EdgeInsets).bottom;
-        expect(fullImePadding, equals(16.0));
+        expect(
+          fullImePadding,
+          equals(AppDimensions.modalActionButtonBottomPadding),
+        );
       },
     );
   });
