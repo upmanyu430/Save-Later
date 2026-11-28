@@ -363,6 +363,22 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Cloud Sync Coming Soon'), findsOneWidget);
 
+    final modalContainer = tester
+        .widgetList<Container>(find.byType(Container))
+        .firstWhere(
+          (c) =>
+              c.decoration is BoxDecoration &&
+              (c.decoration as BoxDecoration).borderRadius ==
+                  BorderRadius.circular(55),
+        );
+    final modalDecoration = modalContainer.decoration as BoxDecoration;
+    expect(modalDecoration.borderRadius, BorderRadius.circular(55));
+    expect(
+      modalDecoration.border,
+      Border.all(color: AppTheme.border, width: 2.5),
+    );
+    expect(modalDecoration.boxShadow, isNull);
+
     await tester.tap(find.text('Got it'));
     await tester.pumpAndSettle();
 

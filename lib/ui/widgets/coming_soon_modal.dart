@@ -47,36 +47,38 @@ class ComingSoonModal extends StatelessWidget {
     return AppModalKeyboardLift(
       maxWidth: AppDimensions.maxModalWidth,
       child: Container(
+        clipBehavior: Clip.antiAlias,
         decoration: BoxDecoration(
           color: colors.card,
-          borderRadius: BorderRadius.circular(AppDimensions.radiusXl),
+          borderRadius: BorderRadius.circular(55),
           border: Border.all(
             color: colors.border,
-            width: AppDimensions.borderWidthMd,
+            width: 2.5,
           ),
-          boxShadow: [
-            BoxShadow(
-              color: colors.shadow,
-              offset: const Offset(
-                AppDimensions.shadowOffsetXl,
-                AppDimensions.shadowOffsetXl,
-              ),
-              blurRadius: 0,
-            ),
-          ],
         ),
-        child: Padding(
-          padding: EdgeInsets.fromLTRB(
-            AppDimensions.paddingLg,
-            AppDimensions.paddingLg,
-            AppDimensions.paddingLg,
-            AppDimensions.modalActionButtonBottomPadding + bottomInset,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Center(
+        padding: EdgeInsets.fromLTRB(
+          20,
+          14,
+          20,
+          AppDimensions.modalActionButtonBottomPadding + bottomInset,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // Drag handle
+            Center(
+              child: Container(
+                width: 48,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: colors.border,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+            ),
+            const SizedBox(height: AppDimensions.paddingLg),
+            Center(
                 child: Container(
                   width: 56,
                   height: 56,
@@ -135,8 +137,7 @@ class ComingSoonModal extends StatelessWidget {
                   ),
                 ),
               ),
-            ],
-          ),
+          ],
         ),
       ),
     );
