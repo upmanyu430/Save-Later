@@ -10,6 +10,7 @@ import '../../config/app_config.dart';
 import '../../providers/app_settings_provider.dart';
 import '../../providers/providers.dart';
 import '../../theme/app_theme.dart';
+import '../../utils/app_haptics.dart';
 import '../../utils/url_launcher.dart';
 import '../widgets/backup_restore_modal.dart';
 import '../widgets/coming_soon_modal.dart';
@@ -53,7 +54,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
   void _triggerHapticIfEnabled() {
     if (ref.read(appSettingsProvider).hapticFeedback) {
-      HapticFeedback.lightImpact();
+      AppHaptics.lightImpact();
     }
   }
 
@@ -268,6 +269,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       color: Colors.transparent,
       child: InkWell(
         onTap: onTap,
+        enableFeedback: AppHaptics.isEnabled,
         child: content,
       ),
     );
@@ -354,7 +356,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       height: 44,
                       child: NeoButton(
                         onPressed: () {
-                          context.pop();
+                          if (Navigator.of(context).canPop()) {
+                            context.pop();
+                          }
                         },
                         padding: EdgeInsets.zero,
                         color: colors.card,
@@ -685,6 +689,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     child: TextButton(
                       onPressed: _copyUserId,
                       style: TextButton.styleFrom(
+                        enableFeedback: AppHaptics.isEnabled,
                         minimumSize: const Size(44, 44),
                         padding: const EdgeInsets.symmetric(
                           horizontal: AppDimensions.paddingMd,

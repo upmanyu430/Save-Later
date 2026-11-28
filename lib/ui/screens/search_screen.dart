@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../theme/app_theme.dart';
+import '../../utils/app_haptics.dart';
 import '../widgets/neo_box.dart';
 import '../widgets/neo_button.dart';
 import '../widgets/neo_tag_badge.dart';
@@ -103,7 +104,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: () {
-        HapticFeedback.lightImpact();
+        AppHaptics.lightImpact();
         onTap();
       },
       child: AnimatedContainer(
@@ -156,7 +157,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
               ),
               GestureDetector(
                 onTap: () {
-                  HapticFeedback.lightImpact();
+                  AppHaptics.lightImpact();
                   setState(() {
                     _selectedTab = LibraryTab.overview;
                   });
@@ -719,7 +720,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
               ),
               GestureDetector(
                 onTap: () {
-                  HapticFeedback.lightImpact();
+                  AppHaptics.lightImpact();
                   setState(() => _selectedTagFilter = null);
                 },
                 child: Container(

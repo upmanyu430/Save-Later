@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../config/app_constants.dart';
 import '../../theme/app_theme.dart';
+import '../../utils/app_haptics.dart';
 import '../widgets/neo_button.dart';
 import '../widgets/stored_icon.dart';
 import '../../models/collection.dart';
@@ -329,7 +330,7 @@ class _IconPickerScreenState extends State<IconPickerScreen> {
                         ? IconButton(
                             icon: Icon(Icons.clear, size: 18, color: colors.textPrimary),
                             onPressed: () {
-                              HapticFeedback.lightImpact();
+                              AppHaptics.lightImpact();
                               _searchController.clear();
                               setState(() {
                                 _searchQuery = '';
@@ -358,7 +359,7 @@ class _IconPickerScreenState extends State<IconPickerScreen> {
 
                   return GestureDetector(
                     onTap: () {
-                      HapticFeedback.lightImpact();
+                      AppHaptics.lightImpact();
                       setState(() {
                         _selectedCategory = cat;
                       });
@@ -443,7 +444,7 @@ class _IconPickerScreenState extends State<IconPickerScreen> {
                               message: item.name,
                               child: GestureDetector(
                                 onTap: () {
-                                  HapticFeedback.lightImpact();
+                                  AppHaptics.lightImpact();
                                   setState(() {
                                     _selectedIconCode = item.icon.codePoint;
                                   });

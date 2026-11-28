@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../config/app_constants.dart';
 import '../../providers/app_settings_provider.dart';
 import '../../theme/app_theme.dart';
+import '../../utils/app_haptics.dart';
 import 'app_modal_sheet.dart';
 import 'neo_button.dart';
 
@@ -133,6 +134,7 @@ class LanguagePickerModal extends ConsumerWidget {
                       color: Colors.transparent,
                       child: InkWell(
                         borderRadius: BorderRadius.circular(26),
+                        enableFeedback: AppHaptics.isEnabled,
                         onTap: () async {
                           await ref
                               .read(appSettingsProvider.notifier)

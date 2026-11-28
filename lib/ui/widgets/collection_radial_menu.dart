@@ -10,6 +10,7 @@ import 'package:share_plus/share_plus.dart';
 import '../../models/collection.dart';
 import '../../providers/providers.dart';
 import '../../theme/app_theme.dart';
+import '../../utils/app_haptics.dart';
 import 'app_modal_sheet.dart';
 import 'collection_editor_modal.dart';
 import 'delete_confirmation_dialog.dart';
@@ -306,7 +307,7 @@ class _CollectionRadialMenuOverlayWidgetState
 
     if (newSelectedIndex != _selectedIndex) {
       if (newSelectedIndex != -1) {
-        HapticFeedback.selectionClick();
+        AppHaptics.selectionClick();
       }
       setState(() {
         _selectedIndex = newSelectedIndex;
@@ -316,7 +317,7 @@ class _CollectionRadialMenuOverlayWidgetState
 
   VoidCallback? takeSelectedAction() {
     if (_selectedIndex != -1) {
-      HapticFeedback.lightImpact();
+      AppHaptics.lightImpact();
       return widget.actions[_selectedIndex].onTap;
     }
     return null;
@@ -388,7 +389,7 @@ class _CollectionRadialMenuOverlayWidgetState
             GestureDetector(
               behavior: HitTestBehavior.opaque,
               onTap: () {
-                HapticFeedback.lightImpact();
+                AppHaptics.lightImpact();
                 dismissAnimated();
               },
               child: AnimatedBuilder(
@@ -435,7 +436,7 @@ class _CollectionRadialMenuOverlayWidgetState
                   child: GestureDetector(
                     behavior: HitTestBehavior.opaque,
                     onTap: () {
-                      HapticFeedback.lightImpact();
+                      AppHaptics.lightImpact();
                       dismissAnimated();
                     },
                     child: Transform.rotate(
@@ -474,7 +475,7 @@ class _CollectionRadialMenuOverlayWidgetState
                     child: GestureDetector(
                       behavior: HitTestBehavior.opaque,
                       onTap: () {
-                        HapticFeedback.lightImpact();
+                        AppHaptics.lightImpact();
                         CollectionRadialMenu.dismiss();
                         action.onTap();
                       },

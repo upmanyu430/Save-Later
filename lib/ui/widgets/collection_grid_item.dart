@@ -4,6 +4,7 @@ import 'package:flutter_gen/gen_l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../models/collection.dart';
+import '../../utils/app_haptics.dart';
 import 'collection_radial_menu.dart';
 import 'folder_box.dart';
 import 'stored_icon.dart';
@@ -53,7 +54,7 @@ class _CollectionGridItemState extends ConsumerState<CollectionGridItem> {
   }
 
   void _handleLongPressStart(LongPressStartDetails details) {
-    HapticFeedback.mediumImpact();
+    AppHaptics.mediumImpact();
     final bodyBox =
         _cardBodyKey.currentContext?.findRenderObject() as RenderBox?;
     final cardBox =

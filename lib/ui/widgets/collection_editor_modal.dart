@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../models/collection.dart';
 import '../../providers/providers.dart';
 import '../../theme/app_theme.dart';
+import '../../utils/app_haptics.dart';
 import 'app_modal_sheet.dart';
 import 'neo_button.dart';
 import 'stored_icon.dart';
@@ -333,7 +334,7 @@ class _CollectionEditorModalState extends ConsumerState<CollectionEditorModal> {
                   return GestureDetector(
                     behavior: HitTestBehavior.opaque,
                     onTap: () {
-                      HapticFeedback.lightImpact();
+                      AppHaptics.lightImpact();
                       _selectedColorNotifier.value = colorHex;
                     },
                     child: Container(
@@ -418,7 +419,7 @@ class _CollectionEditorModalState extends ConsumerState<CollectionEditorModal> {
                     if (!isExpanded && index == 23) {
                       return GestureDetector(
                         onTap: () {
-                          HapticFeedback.lightImpact();
+                          AppHaptics.lightImpact();
                           _isExpandedNotifier.value = true;
                         },
                         child: Container(
@@ -443,7 +444,7 @@ class _CollectionEditorModalState extends ConsumerState<CollectionEditorModal> {
                     return GestureDetector(
                       behavior: HitTestBehavior.opaque,
                       onTap: () {
-                        HapticFeedback.lightImpact();
+                        AppHaptics.lightImpact();
                         _selectedIconNotifier.value = icon.codePoint;
                       },
                       child: Container(

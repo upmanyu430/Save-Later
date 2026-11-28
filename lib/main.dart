@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'models/collection.dart';
 import 'providers/app_settings_provider.dart';
 import 'theme/app_theme.dart';
+import 'utils/app_haptics.dart';
 import 'ui/screens/home_screen.dart';
 import 'ui/screens/welcome_screen.dart';
 import 'ui/screens/collection_detail_screen.dart';
@@ -61,6 +62,7 @@ Future<void> main() async {
     final prefs = await SharedPreferences.getInstance();
     hasSeenWelcome = prefs.getBool('hasSeenWelcome') ?? false;
     hapticFeedback = prefs.getBool('hapticFeedback') ?? true;
+    AppHaptics.setEnabled(hapticFeedback);
   } catch (error) {
     debugPrint('Unable to load SharedPreferences at startup: $error');
   }
@@ -272,8 +274,10 @@ class _SaveLaterAppState extends ConsumerState<SaveLaterApp> {
 
   @override
   Widget build(BuildContext context) {
-    final (themeMode, locale, darkMode) = ref.watch(
-      appSettingsProvider.select((s) => (s.themeMode, s.locale, s.darkMode)),
+    final (themeMode, locale, darkMode, hapticFeedback) = ref.watch(
+      appSettingsProvider.select(
+        (s) => (s.themeMode, s.locale, s.darkMode, s.hapticFeedback),
+      ),
     );
     final overlayStyle =
         darkMode ? _darkSystemUiOverlayStyle : _lightSystemUiOverlayStyle;
@@ -294,7 +298,7 @@ class _SaveLaterAppState extends ConsumerState<SaveLaterApp> {
             child: ColoredBox(
               color: context.appColors.background,
               child: AppLaunchOverlay(
-                hapticFeedback: widget.hapticFeedback,
+                hapticFeedback: hapticFeedback,
                 skipAnimation: widget.skipLaunchAnimation,
                 child: child ?? const SizedBox.shrink(),
               ),

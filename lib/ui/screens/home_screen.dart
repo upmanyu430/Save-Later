@@ -9,6 +9,7 @@ import 'package:receive_sharing_intent/receive_sharing_intent.dart';
 import '../../providers/app_settings_provider.dart';
 import '../../providers/providers.dart';
 import '../../utils/url_helper.dart';
+import '../../utils/app_haptics.dart';
 import '../widgets/neo_box.dart';
 import '../widgets/neo_button.dart';
 import '../widgets/no_url_dialog.dart';
@@ -375,7 +376,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                               icon: Icon(Icons.paste_outlined,
                                   color: colors.textPrimary),
                               onPressed: () async {
-                                HapticFeedback.lightImpact();
+                                AppHaptics.lightImpact();
                                 final data = await Clipboard.getData(
                                     Clipboard.kTextPlain);
                                 if (data != null &&

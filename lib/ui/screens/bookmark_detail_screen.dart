@@ -10,6 +10,7 @@ import 'package:intl/intl.dart';
 import '../../models/bookmark.dart';
 import '../../providers/providers.dart';
 import '../../theme/app_theme.dart';
+import '../../utils/app_haptics.dart';
 import '../widgets/neo_box.dart';
 import '../widgets/neo_button.dart';
 import '../widgets/neo_pressable.dart';
@@ -180,7 +181,7 @@ class _BookmarkDetailScreenState extends ConsumerState<BookmarkDetailScreen> {
   }
 
   void _confirmRemoveTag(String tag) {
-    HapticFeedback.lightImpact();
+    AppHaptics.lightImpact();
     showGeneralDialog<bool>(
       context: context,
       barrierDismissible: true,
@@ -1142,7 +1143,7 @@ class _BookmarkDetailScreenState extends ConsumerState<BookmarkDetailScreen> {
               GestureDetector(
                 behavior: HitTestBehavior.opaque,
                 onTap: () {
-                  HapticFeedback.lightImpact();
+                  AppHaptics.lightImpact();
                   setState(() {
                     _isDescriptionExpanded = !_isDescriptionExpanded;
                   });
@@ -1245,7 +1246,7 @@ class _ActionStripButtonState extends State<ActionStripButton> with SingleTicker
     _handledByPointer = true;
     _pointerDownPosition = event.position;
     _pointerDownTime = DateTime.now();
-    HapticFeedback.lightImpact();
+    AppHaptics.lightImpact();
     _controller.forward();
   }
 
@@ -1453,7 +1454,7 @@ class _OpenLinkButtonState extends State<_OpenLinkButton> with SingleTickerProvi
     _handledByPointer = true;
     _pointerDownPosition = event.position;
     _pointerDownTime = DateTime.now();
-    HapticFeedback.lightImpact();
+    AppHaptics.lightImpact();
     _controller.forward();
   }
 
@@ -1652,7 +1653,7 @@ class _AddTagSheetState extends ConsumerState<_AddTagSheet>
     if (clean.isEmpty) return;
     if (TagHelper.isDuplicate(clean, widget.currentTags)) return;
 
-    HapticFeedback.lightImpact();
+    AppHaptics.lightImpact();
     widget.onSubmit(clean);
     dismissAppModalSheet(context);
   }
@@ -1943,6 +1944,8 @@ class _AddTagSheetState extends ConsumerState<_AddTagSheet>
                                                       thickness: 1,
                                                       color: colors.divider),
                                                 InkWell(
+                                                  enableFeedback:
+                                                      AppHaptics.isEnabled,
                                                   onTap: () =>
                                                       _submitTag(suggestions[i]),
                                                   borderRadius:

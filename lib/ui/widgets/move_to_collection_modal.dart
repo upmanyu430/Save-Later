@@ -5,6 +5,7 @@ import '../../models/bookmark.dart';
 import '../../models/collection.dart';
 import '../../providers/providers.dart';
 import '../../theme/app_theme.dart';
+import '../../utils/app_haptics.dart';
 import 'package:save_later/config/app_constants.dart';
 import 'app_modal_sheet.dart';
 import 'collection_editor_modal.dart';
@@ -246,7 +247,7 @@ class _MoveToCollectionModalState extends ConsumerState<MoveToCollectionModal> {
                                         key: ValueKey('collection_${col.id}'),
                                         behavior: HitTestBehavior.opaque,
                                         onTap: () {
-                                          HapticFeedback.lightImpact();
+                                          AppHaptics.lightImpact();
                                           setState(() {
                                             _selectedCollection = col;
                                           });

@@ -6,6 +6,7 @@ import 'package:flutter_native_splash/flutter_native_splash.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../theme/app_theme.dart';
+import '../../utils/app_haptics.dart';
 
 /// Coordinates cold-launch animation timing across the app so grid items can
 /// synchronize their entrance stagger with the launch curtain lift.
@@ -157,8 +158,8 @@ class _AppLaunchOverlayState extends State<AppLaunchOverlay>
     // Stage 2 pop frame: fire a single light impact haptic if enabled.
     if (t >= _dipEnd && !_hasFiredPopHaptic) {
       _hasFiredPopHaptic = true;
-      if (widget.hapticFeedback) {
-        HapticFeedback.lightImpact();
+      if (widget.hapticFeedback && AppHaptics.isEnabled) {
+        AppHaptics.lightImpact();
       }
     }
 

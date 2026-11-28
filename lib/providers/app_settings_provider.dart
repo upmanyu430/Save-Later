@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../utils/app_haptics.dart';
 
 /// Supported in-app language codes.
 const List<String> kSupportedLanguageCodes = [
@@ -117,10 +118,13 @@ class AppSettingsNotifier extends StateNotifier<AppSettingsState> {
       await prefs.setString(_userIdKey, userId);
     }
 
+    final haptic = prefs.getBool(_hapticKey) ?? true;
+    AppHaptics.setEnabled(haptic);
+
     if (!mounted) return;
     state = AppSettingsState(
       isLoaded: true,
-      hapticFeedback: prefs.getBool(_hapticKey) ?? true,
+      hapticFeedback: haptic,
       darkMode: prefs.getBool(_darkModeKey) ?? false,
       languageCode: languageCode,
       customHomeHeadline: headline,
@@ -130,8 +134,9 @@ class AppSettingsNotifier extends StateNotifier<AppSettingsState> {
   }
 
   Future<void> setHapticFeedback(bool value) async {
+    AppHaptics.setEnabled(value);
     if (value) {
-      HapticFeedback.lightImpact();
+      AppHaptics.lightImpact();
     }
     state = state.copyWith(hapticFeedback: value);
     final prefs = await SharedPreferences.getInstance();
@@ -140,7 +145,7 @@ class AppSettingsNotifier extends StateNotifier<AppSettingsState> {
 
   Future<void> setDarkMode(bool value) async {
     if (state.hapticFeedback) {
-      HapticFeedback.lightImpact();
+      AppHaptics.lightImpact();
     }
     state = state.copyWith(darkMode: value);
     final prefs = await SharedPreferences.getInstance();
@@ -150,7 +155,7 @@ class AppSettingsNotifier extends StateNotifier<AppSettingsState> {
   Future<void> setLanguageCode(String code) async {
     final normalized = kSupportedLanguageCodes.contains(code) ? code : 'en';
     if (state.hapticFeedback) {
-      HapticFeedback.lightImpact();
+      AppHaptics.lightImpact();
     }
     state = state.copyWith(languageCode: normalized);
     final prefs = await SharedPreferences.getInstance();
@@ -159,7 +164,7 @@ class AppSettingsNotifier extends StateNotifier<AppSettingsState> {
 
   Future<void> setHomeHeadline(String? headline) async {
     if (state.hapticFeedback) {
-      HapticFeedback.lightImpact();
+      AppHaptics.lightImpact();
     }
     final trimmed = headline?.trim();
     final prefs = await SharedPreferences.getInstance();
@@ -174,7 +179,7 @@ class AppSettingsNotifier extends StateNotifier<AppSettingsState> {
 
   Future<void> setNewSaveReminders(bool value) async {
     if (state.hapticFeedback) {
-      HapticFeedback.lightImpact();
+      AppHaptics.lightImpact();
     }
     state = state.copyWith(newSaveReminders: value);
     final prefs = await SharedPreferences.getInstance();

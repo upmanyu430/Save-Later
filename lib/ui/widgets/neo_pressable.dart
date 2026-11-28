@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import '../../theme/app_theme.dart';
+import '../../utils/app_haptics.dart';
 
 class NeoPressable extends StatefulWidget {
   final VoidCallback? onTap;
@@ -96,8 +97,8 @@ class _NeoPressableState extends State<NeoPressable>
   void _onPointerDown(PointerDownEvent event) {
     if (!_isPressable) return;
     _pointerDownPosition = event.position;
-    if (widget.enableFeedback) {
-      HapticFeedback.lightImpact();
+    if (widget.enableFeedback && AppHaptics.isEnabled) {
+      AppHaptics.lightImpact();
     }
     _controller.forward();
   }
@@ -130,8 +131,8 @@ class _NeoPressableState extends State<NeoPressable>
 
   void _handleActivate() {
     if (!_isPressable) return;
-    if (widget.enableFeedback) {
-      HapticFeedback.lightImpact();
+    if (widget.enableFeedback && AppHaptics.isEnabled) {
+      AppHaptics.lightImpact();
     }
     _controller.forward().then((_) {
       if (mounted) {

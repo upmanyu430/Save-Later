@@ -10,6 +10,7 @@ import 'package:share_plus/share_plus.dart';
 import '../../models/bookmark.dart';
 import '../../providers/providers.dart';
 import '../../theme/app_theme.dart';
+import '../../utils/app_haptics.dart';
 import '../../utils/url_launcher.dart';
 import 'delete_confirmation_dialog.dart';
 import 'pin_icon.dart';
@@ -313,7 +314,7 @@ class _RadialMenuOverlayWidgetState extends State<_RadialMenuOverlayWidget>
 
     if (newSelectedIndex != _selectedIndex) {
       if (newSelectedIndex != -1) {
-        HapticFeedback.selectionClick();
+        AppHaptics.selectionClick();
       }
       setState(() {
         _selectedIndex = newSelectedIndex;
@@ -323,7 +324,7 @@ class _RadialMenuOverlayWidgetState extends State<_RadialMenuOverlayWidget>
 
   bool executeSelectedIfAny() {
     if (_selectedIndex != -1) {
-      HapticFeedback.lightImpact();
+      AppHaptics.lightImpact();
       widget.actions[_selectedIndex].onTap();
       return true;
     }
@@ -403,7 +404,7 @@ class _RadialMenuOverlayWidgetState extends State<_RadialMenuOverlayWidget>
             GestureDetector(
               behavior: HitTestBehavior.opaque,
               onTap: () {
-                HapticFeedback.lightImpact();
+                AppHaptics.lightImpact();
                 dismissAnimated();
               },
               child: AnimatedBuilder(
@@ -452,7 +453,7 @@ class _RadialMenuOverlayWidgetState extends State<_RadialMenuOverlayWidget>
                   child: GestureDetector(
                     behavior: HitTestBehavior.opaque,
                     onTap: () {
-                      HapticFeedback.lightImpact();
+                      AppHaptics.lightImpact();
                       dismissAnimated();
                     },
                     child: Transform.rotate(
@@ -491,7 +492,7 @@ class _RadialMenuOverlayWidgetState extends State<_RadialMenuOverlayWidget>
                     child: GestureDetector(
                       behavior: HitTestBehavior.opaque,
                       onTap: () {
-                        HapticFeedback.lightImpact();
+                        AppHaptics.lightImpact();
                         BookmarkRadialMenu.dismiss();
                         action.onTap();
                       },

@@ -14,6 +14,7 @@ import 'bookmark_image.dart';
 import 'pin_icon.dart';
 import 'favicon_image.dart';
 import '../../providers/providers.dart';
+import '../../utils/app_haptics.dart';
 import 'package:save_later/config/app_constants.dart';
 
 
@@ -55,7 +56,7 @@ class _BookmarkGridItemState extends ConsumerState<BookmarkGridItem> {
   void _handleLongPressStart(LongPressStartDetails details) {
     if (widget.isSelectMode) return;
 
-    HapticFeedback.mediumImpact();
+    AppHaptics.mediumImpact();
     
     final renderBox = _cardKey.currentContext?.findRenderObject() as RenderBox?;
     if (renderBox != null) {

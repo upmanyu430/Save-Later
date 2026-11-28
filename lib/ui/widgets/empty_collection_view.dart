@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_gen/gen_l10n/app_localizations.dart';
 import '../../theme/app_theme.dart';
+import '../../utils/app_haptics.dart';
 
 /// Graphic illustrating an empty folder with a calm entrance transition
 /// and stable, grounded resting state.
@@ -53,7 +54,7 @@ class _EmptyFolderGraphicState extends State<EmptyFolderGraphic>
   }
 
   void _handleTap() {
-    HapticFeedback.lightImpact();
+    AppHaptics.lightImpact();
   }
 
   @override

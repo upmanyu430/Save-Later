@@ -9,6 +9,7 @@ import '../../models/bookmark.dart';
 import '../../providers/providers.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../utils/url_helper.dart';
+import '../../utils/app_haptics.dart';
 import '../widgets/neo_box.dart';
 import '../widgets/neo_button.dart';
 import '../widgets/no_url_dialog.dart';
@@ -240,7 +241,8 @@ class _CollectionDetailScreenState extends ConsumerState<CollectionDetailScreen>
   Widget _buildMenuItem({required IconData icon, required String title, Widget? trailing, required VoidCallback onTap}) {
     final colors = context.appColors;
     return InkWell(
-      onTap: () { HapticFeedback.lightImpact(); onTap(); },
+      enableFeedback: AppHaptics.isEnabled,
+      onTap: () { AppHaptics.lightImpact(); onTap(); },
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 14.0),
         child: Row(
@@ -898,7 +900,7 @@ class _AddLinkModalState extends ConsumerState<AddLinkModal>
   }
 
   Future<void> _pasteFromClipboard() async {
-    HapticFeedback.lightImpact();
+    AppHaptics.lightImpact();
     final data = await Clipboard.getData(Clipboard.kTextPlain);
     if (!mounted) return;
     if (data != null && data.text != null && data.text!.isNotEmpty) {

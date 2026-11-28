@@ -10,6 +10,7 @@ import '../../config/app_constants.dart';
 import '../../providers/app_settings_provider.dart';
 import '../../providers/providers.dart';
 import '../../theme/app_theme.dart';
+import '../../utils/app_haptics.dart';
 import '../../utils/netscape_bookmark_service.dart';
 import 'app_modal_sheet.dart';
 import 'neo_box.dart';
@@ -37,7 +38,7 @@ class _BackupRestoreModalState extends ConsumerState<BackupRestoreModal> {
     if (_isBusy) return;
     final l10n = AppLocalizations.of(context)!;
     final haptics = ref.read(appSettingsProvider).hapticFeedback;
-    if (haptics) HapticFeedback.lightImpact();
+    if (haptics) AppHaptics.lightImpact();
 
     setState(() {
       _isBusy = true;
@@ -87,7 +88,7 @@ class _BackupRestoreModalState extends ConsumerState<BackupRestoreModal> {
     if (_isBusy) return;
     final l10n = AppLocalizations.of(context)!;
     final haptics = ref.read(appSettingsProvider).hapticFeedback;
-    if (haptics) HapticFeedback.lightImpact();
+    if (haptics) AppHaptics.lightImpact();
 
     try {
       final picked = await FilePicker.platform.pickFiles(

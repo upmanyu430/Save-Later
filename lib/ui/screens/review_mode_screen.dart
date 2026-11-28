@@ -11,6 +11,7 @@ import '../widgets/neo_button.dart';
 import '../widgets/neo_box.dart';
 import '../widgets/favicon_image.dart';
 import '../../theme/app_theme.dart';
+import '../../utils/app_haptics.dart';
 import '../../utils/url_launcher.dart';
 import '../widgets/bookmark_image.dart';
 import 'package:save_later/config/app_constants.dart';
@@ -421,7 +422,7 @@ class _ReviewModeScreenState extends ConsumerState<ReviewModeScreen> {
     }
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      HapticFeedback.lightImpact();
+      AppHaptics.lightImpact();
     });
 
     // Backward navigation (swipe or button) to an earlier card is purely navigation;

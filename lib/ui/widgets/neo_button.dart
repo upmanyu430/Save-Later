@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import '../../theme/app_theme.dart';
+import '../../utils/app_haptics.dart';
 import 'package:save_later/config/app_constants.dart';
 
 class NeoButton extends StatefulWidget {
@@ -96,8 +97,8 @@ class _NeoButtonState extends State<NeoButton>
   void _onPointerDown(PointerDownEvent event) {
     if (!_isEnabled) return;
     _pointerDownPosition = event.position;
-    if (widget.enableFeedback) {
-      HapticFeedback.lightImpact();
+    if (widget.enableFeedback && AppHaptics.isEnabled) {
+      AppHaptics.lightImpact();
     }
     _controller.forward();
   }
@@ -129,8 +130,8 @@ class _NeoButtonState extends State<NeoButton>
 
   void _handleActivate() {
     if (!_isEnabled) return;
-    if (widget.enableFeedback) {
-      HapticFeedback.lightImpact();
+    if (widget.enableFeedback && AppHaptics.isEnabled) {
+      AppHaptics.lightImpact();
     }
     _controller.forward().then((_) {
       if (mounted) {

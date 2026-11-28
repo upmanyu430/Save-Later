@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../theme/app_theme.dart';
+import '../../utils/app_haptics.dart';
 
 class NeoTagBadge extends StatefulWidget {
   final String name;
@@ -166,7 +167,7 @@ class _NeoTagBadgeState extends State<NeoTagBadge>
 
   void _handleTapDown(TapDownDetails _) {
     if (widget.onTap == null) return;
-    HapticFeedback.lightImpact();
+    AppHaptics.lightImpact();
     _pressController.forward();
   }
 

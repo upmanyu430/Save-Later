@@ -7,6 +7,7 @@ import 'package:flutter_gen/gen_l10n/app_localizations.dart';
 import '../../models/collection.dart';
 import '../../providers/providers.dart';
 import '../../theme/app_theme.dart';
+import '../../utils/app_haptics.dart';
 import 'package:save_later/config/app_constants.dart';
 import 'app_modal_sheet.dart';
 import 'collection_editor_modal.dart';
@@ -149,7 +150,7 @@ class _ShareSaveModalState extends ConsumerState<ShareSaveModal> {
       key: const ValueKey('share_modal_unsorted'),
       behavior: HitTestBehavior.opaque,
       onTap: () {
-        HapticFeedback.lightImpact();
+        AppHaptics.lightImpact();
         setState(() {
           _isUnsortedSelected = true;
           _selectedCollection = null;
@@ -310,7 +311,7 @@ class _ShareSaveModalState extends ConsumerState<ShareSaveModal> {
                           key: const ValueKey('share_modal_pin_row'),
                           behavior: HitTestBehavior.opaque,
                           onTap: () {
-                            HapticFeedback.lightImpact();
+                            AppHaptics.lightImpact();
                             setState(() {
                               _isPinned = !_isPinned;
                             });
@@ -386,7 +387,7 @@ class _ShareSaveModalState extends ConsumerState<ShareSaveModal> {
                                     key: ValueKey('share_modal_collection_${col.id}'),
                                     behavior: HitTestBehavior.opaque,
                                     onTap: () {
-                                      HapticFeedback.lightImpact();
+                                      AppHaptics.lightImpact();
                                       setState(() {
                                         _selectedCollection = col;
                                         _isUnsortedSelected = false;
