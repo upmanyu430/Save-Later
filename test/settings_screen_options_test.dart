@@ -12,6 +12,7 @@ import 'package:save_later/theme/app_theme.dart';
 import 'package:save_later/ui/screens/home_screen.dart';
 import 'package:save_later/ui/screens/settings_screen.dart';
 import 'package:save_later/ui/widgets/neo_box.dart';
+import 'package:save_later/ui/widgets/neo_button.dart';
 import 'package:save_later/ui/widgets/neo_switch.dart';
 import 'package:save_later/ui/widgets/theme_transition_overlay.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -403,6 +404,21 @@ void main() {
       Border.all(color: AppTheme.border, width: 2.5),
     );
     expect(backupModalDecoration.boxShadow, isNull);
+
+    final exportBtn = tester.widget<NeoButton>(
+      find.ancestor(
+        of: find.text('Export Bookmarks (HTML)'),
+        matching: find.byType(NeoButton),
+      ),
+    );
+    final importBtn = tester.widget<NeoButton>(
+      find.ancestor(
+        of: find.text('Import Bookmarks (HTML)'),
+        matching: find.byType(NeoButton),
+      ),
+    );
+    expect(exportBtn.borderRadius, 28.0);
+    expect(importBtn.borderRadius, 28.0);
 
     await tester.tap(find.byIcon(Icons.close));
     await tester.pumpAndSettle();

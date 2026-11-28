@@ -222,6 +222,7 @@ class _BackupRestoreModalState extends ConsumerState<BackupRestoreModal> {
               if (_isBusy && _statusMessage != null) ...[
                 NeoBox(
                   color: colors.surfaceSubtle,
+                  borderRadius: 28.0,
                   borderWidth: AppDimensions.borderWidthSm,
                   shadowOffset: 0,
                   padding: const EdgeInsets.all(AppDimensions.paddingLg),
@@ -296,8 +297,8 @@ class _BackupActionCard extends StatelessWidget {
       onPressed: onTap,
       color: colors.card,
       borderWidth: AppDimensions.borderWidthMd,
-      borderRadius: AppDimensions.radiusMd,
-      padding: const EdgeInsets.all(AppDimensions.paddingMd),
+      borderRadius: 28.0,
+      padding: const EdgeInsets.all(14.0),
       child: Row(
         children: [
           Container(
@@ -305,7 +306,7 @@ class _BackupActionCard extends StatelessWidget {
             height: 42,
             decoration: BoxDecoration(
               color: iconBgColor,
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(14),
               border: Border.all(
                 color: colors.onAccent,
                 width: 1.5,
