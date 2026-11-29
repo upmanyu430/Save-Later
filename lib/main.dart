@@ -58,14 +58,19 @@ Future<void> main() async {
 
   bool hasSeenWelcome = false;
   bool hapticFeedback = true;
+  bool darkMode = false;
   try {
     final prefs = await SharedPreferences.getInstance();
     hasSeenWelcome = prefs.getBool('hasSeenWelcome') ?? false;
     hapticFeedback = prefs.getBool('hapticFeedback') ?? true;
+    darkMode = prefs.getBool('darkMode') ?? false;
     AppHaptics.setEnabled(hapticFeedback);
   } catch (error) {
     debugPrint('Unable to load SharedPreferences at startup: $error');
   }
+  SystemChrome.setSystemUIOverlayStyle(
+    darkMode ? _darkSystemUiOverlayStyle : _lightSystemUiOverlayStyle,
+  );
 
   bool openedViaShareIntent = false;
   try {
@@ -79,6 +84,14 @@ Future<void> main() async {
 
   runApp(
     ProviderScope(
+      overrides: [
+        appSettingsProvider.overrideWith(
+          (ref) => AppSettingsNotifier(
+            initialDarkMode: darkMode,
+            initialHapticFeedback: hapticFeedback,
+          ),
+        ),
+      ],
       child: SaveLaterApp(
         hasSeenWelcome: hasSeenWelcome,
         hapticFeedback: hapticFeedback,

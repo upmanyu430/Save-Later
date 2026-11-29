@@ -109,11 +109,14 @@ flutter:
 
 flutter_native_splash:
   color: "#F4F0EB"
+  color_dark: "#161513"
   image: assets/images/splash_emblem.png
   android_12:
     color: "#F4F0EB"
+    color_dark: "#161513"
     image: assets/images/splash_emblem_android12.png
     icon_background_color: "#FFD166"
+    icon_background_color_dark: "#FFD166"
   ios: true
   android: true
   web: false

@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'dart:math';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -70,11 +72,37 @@ class AppSettingsNotifier extends StateNotifier<AppSettingsState> {
   static const String _remindersKey = 'newSaveReminders';
   static const String _userIdKey = 'userId';
 
+  static const MethodChannel _appControlChannel =
+      MethodChannel('app.savelater/app_control');
+
   Future<void>? _loadFuture;
 
-  AppSettingsNotifier({bool autoLoad = true}) : super(const AppSettingsState()) {
+  AppSettingsNotifier({
+    bool autoLoad = true,
+    bool initialDarkMode = false,
+    bool initialHapticFeedback = true,
+  }) : super(
+          AppSettingsState(
+            darkMode: initialDarkMode,
+            hapticFeedback: initialHapticFeedback,
+          ),
+        ) {
     if (autoLoad) {
       _loadFuture = load();
+    }
+  }
+
+  Future<void> _syncNativeNightMode(bool isDarkMode) async {
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) {
+      return;
+    }
+    try {
+      await _appControlChannel.invokeMethod<void>(
+        'setAppNightMode',
+        {'darkMode': isDarkMode},
+      );
+    } catch (_) {
+      // Ignore in unit/widget tests or when the native handler is unavailable.
     }
   }
 
@@ -120,12 +148,14 @@ class AppSettingsNotifier extends StateNotifier<AppSettingsState> {
 
     final haptic = prefs.getBool(_hapticKey) ?? true;
     AppHaptics.setEnabled(haptic);
+    final darkMode = prefs.getBool(_darkModeKey) ?? false;
+    unawaited(_syncNativeNightMode(darkMode));
 
     if (!mounted) return;
     state = AppSettingsState(
       isLoaded: true,
       hapticFeedback: haptic,
-      darkMode: prefs.getBool(_darkModeKey) ?? false,
+      darkMode: darkMode,
       languageCode: languageCode,
       customHomeHeadline: headline,
       newSaveReminders: prefs.getBool(_remindersKey) ?? true,
@@ -148,6 +178,7 @@ class AppSettingsNotifier extends StateNotifier<AppSettingsState> {
       AppHaptics.lightImpact();
     }
     state = state.copyWith(darkMode: value);
+    unawaited(_syncNativeNightMode(value));
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool(_darkModeKey, value);
   }

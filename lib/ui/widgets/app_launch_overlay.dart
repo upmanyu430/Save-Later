@@ -240,6 +240,8 @@ class _AppLaunchOverlayState extends State<AppLaunchOverlay>
   @override
   Widget build(BuildContext context) {
     final controller = _controller;
+    final colors = Theme.of(context).extension<AppColors>() ??
+        (context.isDarkMode ? AppColors.dark : AppColors.light);
 
     return Stack(
       fit: StackFit.expand,
@@ -277,7 +279,7 @@ class _AppLaunchOverlayState extends State<AppLaunchOverlay>
                   child: Opacity(
                     opacity: backdropOpacity,
                     child: ColoredBox(
-                      color: AppTheme.background,
+                      color: colors.background,
                       child: Center(
                         child: SizedBox(
                           width: AppLaunchOverlay.emblemSize,
@@ -302,7 +304,7 @@ class _AppLaunchOverlayState extends State<AppLaunchOverlay>
                                           width: AppLaunchOverlay.emblemSize * 0.92,
                                           height: AppLaunchOverlay.emblemSize * 0.92,
                                           decoration: BoxDecoration(
-                                            color: AppTheme.border,
+                                            color: colors.shadow,
                                             borderRadius: BorderRadius.circular(
                                               AppLaunchOverlay.emblemSize * 0.22,
                                             ),
@@ -325,7 +327,7 @@ class _AppLaunchOverlayState extends State<AppLaunchOverlay>
                                             AppLaunchOverlay.emblemSize * 0.22,
                                           ),
                                           border: Border.all(
-                                            color: AppTheme.border,
+                                            color: colors.border,
                                             width: 4.5,
                                           ),
                                         ),
@@ -357,7 +359,7 @@ class _AppLaunchOverlayState extends State<AppLaunchOverlay>
                                           fontSize: 28.0,
                                           fontWeight: FontWeight.w900,
                                           letterSpacing: 1.2,
-                                          color: AppTheme.border,
+                                          color: colors.textPrimary,
                                           height: 1.0,
                                           decoration: TextDecoration.none,
                                         ).copyWith(

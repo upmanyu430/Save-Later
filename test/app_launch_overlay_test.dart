@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:save_later/theme/app_theme.dart';
 import 'package:save_later/ui/widgets/app_launch_overlay.dart';
 
 class _MountProbe extends StatefulWidget {
@@ -216,5 +217,83 @@ void main() {
     final settledFrames = await tester.pumpAndSettle();
     expect(settledFrames, 1);
     expect(tester.binding.hasScheduledFrame, isFalse);
+  });
+
+  testWidgets('AppLaunchOverlay uses light theme colors in Light Mode', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.lightTheme,
+        darkTheme: AppTheme.darkTheme,
+        themeMode: ThemeMode.light,
+        home: AppLaunchOverlay(
+          hapticFeedback: false,
+          onFirstFrame: () {},
+          child: const Scaffold(body: Text('Child')),
+        ),
+      ),
+    );
+
+    final backdrop = tester.widget<ColoredBox>(
+      find.descendant(
+        of: find.byType(AppLaunchOverlay),
+        matching: find.byType(ColoredBox),
+      ).first,
+    );
+    expect(backdrop.color, AppColors.light.background);
+
+    final wordmark = tester.widget<Text>(find.text('SAVE LATER'));
+    expect(wordmark.style?.color, AppColors.light.textPrimary);
+
+    final shadowBox = tester.widget<Container>(
+      find.descendant(
+        of: find.byType(AppLaunchOverlay),
+        matching: find.byType(Container),
+      ).first,
+    );
+    expect(
+      (shadowBox.decoration as BoxDecoration).color,
+      AppColors.light.shadow,
+    );
+
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('AppLaunchOverlay uses dark theme colors in Dark Mode', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.lightTheme,
+        darkTheme: AppTheme.darkTheme,
+        themeMode: ThemeMode.dark,
+        home: AppLaunchOverlay(
+          hapticFeedback: false,
+          onFirstFrame: () {},
+          child: const Scaffold(body: Text('Child')),
+        ),
+      ),
+    );
+
+    final backdrop = tester.widget<ColoredBox>(
+      find.descendant(
+        of: find.byType(AppLaunchOverlay),
+        matching: find.byType(ColoredBox),
+      ).first,
+    );
+    expect(backdrop.color, AppColors.dark.background);
+
+    final wordmark = tester.widget<Text>(find.text('SAVE LATER'));
+    expect(wordmark.style?.color, AppColors.dark.textPrimary);
+
+    final shadowBox = tester.widget<Container>(
+      find.descendant(
+        of: find.byType(AppLaunchOverlay),
+        matching: find.byType(Container),
+      ).first,
+    );
+    expect(
+      (shadowBox.decoration as BoxDecoration).color,
+      AppColors.dark.shadow,
+    );
+
+    await tester.pumpAndSettle();
   });
 }

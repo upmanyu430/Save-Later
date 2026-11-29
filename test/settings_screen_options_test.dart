@@ -544,4 +544,21 @@ void main() {
       AppColors.light.background,
     );
   });
+
+  test('AppSettingsNotifier hydrates initialDarkMode synchronously before load completes', () async {
+    final notifier = AppSettingsNotifier(
+      autoLoad: false,
+      initialDarkMode: true,
+      initialHapticFeedback: false,
+    );
+    addTearDown(notifier.dispose);
+
+    expect(notifier.state.darkMode, isTrue);
+    expect(notifier.state.themeMode, ThemeMode.dark);
+    expect(notifier.state.hapticFeedback, isFalse);
+
+    await notifier.setDarkMode(false);
+    expect(notifier.state.darkMode, isFalse);
+    expect(notifier.state.themeMode, ThemeMode.light);
+  });
 }
