@@ -52,6 +52,9 @@ void main() {
   testWidgets(
     'AppLaunchOverlay keeps child mounted in fixed slot, removes splash on Frame 1, and unmounts cleanly',
     (tester) async {
+      var simulatedTime = DateTime(2026, 1, 1, 12, 0, 0);
+      LaunchTransitionCoordinator.clock = () => simulatedTime;
+
       int initCount = 0;
       int disposeCount = 0;
       int firstFrameCalls = 0;
@@ -88,6 +91,7 @@ void main() {
 
       // First tick anchors the animation clock, then advance into Stage 2/3.
       await tester.pump();
+      simulatedTime = simulatedTime.add(const Duration(milliseconds: 250));
       await tester.pump(const Duration(milliseconds: 250));
       expect(initCount, 1);
       expect(disposeCount, 0);
@@ -97,6 +101,7 @@ void main() {
       );
 
       // Complete full 720ms choreography and settle.
+      simulatedTime = simulatedTime.add(const Duration(milliseconds: 500));
       await tester.pumpAndSettle();
 
       expect(initCount, 1);

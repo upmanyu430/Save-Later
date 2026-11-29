@@ -16,9 +16,13 @@ class LaunchTransitionCoordinator {
   static DateTime? _coldLaunchStart;
   static bool _isLaunchActive = false;
 
+  /// Injected clock for deterministic testing.
+  @visibleForTesting
+  static DateTime Function() clock = DateTime.now;
+
   /// Marks the start of a cold-launch overlay animation.
   static void markLaunchStarted() {
-    _coldLaunchStart = DateTime.now();
+    _coldLaunchStart = clock();
     _isLaunchActive = true;
   }
 
@@ -32,6 +36,7 @@ class LaunchTransitionCoordinator {
   static void reset() {
     _coldLaunchStart = null;
     _isLaunchActive = false;
+    clock = DateTime.now;
   }
 
   /// Returns the remaining delay until [targetDelay] (~450ms) from cold launch,
@@ -43,7 +48,7 @@ class LaunchTransitionCoordinator {
     if (!_isLaunchActive || _coldLaunchStart == null) {
       return Duration.zero;
     }
-    final elapsed = DateTime.now().difference(_coldLaunchStart!);
+    final elapsed = clock().difference(_coldLaunchStart!);
     final remaining = targetDelay - elapsed;
     if (remaining <= Duration.zero) {
       return Duration.zero;
