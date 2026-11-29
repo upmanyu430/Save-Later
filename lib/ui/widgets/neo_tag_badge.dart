@@ -195,6 +195,83 @@ class _NeoTagBadgeState extends State<NeoTagBadge>
     final fgColor = widget.textColor ?? NeoTagBadge.getTextColor(bgColor);
     const noseWidth = 22.0;
 
+    final baseBorderWidth = widget.isSelected ? 3.5 : widget.borderWidth;
+    final baseShadow = widget.isSelected ? 4.5 : widget.shadowOffset;
+
+    final foregroundTag = CustomPaint(
+      painter: NeoTagPainter(
+        color: bgColor,
+        borderColor: colors.border,
+        shadowColor: colors.shadow,
+        borderWidth: baseBorderWidth,
+        shadowOffset: 0.0,
+        noseWidth: noseWidth,
+        cornerRadius: 11.0,
+        tipRadius: 3.5,
+      ),
+      child: Container(
+        height: widget.height,
+        padding: const EdgeInsets.fromLTRB(
+          noseWidth + 6.0,
+          4.0,
+          8.0,
+          4.0,
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            if (widget.isSelected) ...[
+              Icon(
+                Icons.check,
+                size: 16,
+                color: fgColor,
+              ),
+              const SizedBox(width: 4.0),
+            ],
+            Text(
+              '#${widget.name}',
+              style: TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w900,
+                color: fgColor,
+                letterSpacing: -0.2,
+              ),
+            ),
+            const SizedBox(width: 8.0),
+            Container(
+              constraints: const BoxConstraints(
+                minWidth: 24,
+                minHeight: 24,
+              ),
+              padding: const EdgeInsets.symmetric(
+                horizontal: 6,
+                vertical: 2,
+              ),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: AppTheme.border,
+                  width: 2.0,
+                ),
+              ),
+              alignment: Alignment.center,
+              child: Text(
+                '${widget.count}',
+                style: const TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w900,
+                  color: AppTheme.border,
+                  height: 1.0,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+
     return Transform.rotate(
       angle: widget.tilt,
       child: GestureDetector(
@@ -202,95 +279,134 @@ class _NeoTagBadgeState extends State<NeoTagBadge>
         onTapDown: _handleTapDown,
         onTapUp: _handleTapUp,
         onTapCancel: _handleTapCancel,
-        child: AnimatedBuilder(
-          animation: _animation,
-          builder: (context, child) {
-            final t = _animation.value;
-            final baseBorderWidth = widget.isSelected ? 3.5 : widget.borderWidth;
-            final baseShadow = widget.isSelected ? 4.5 : widget.shadowOffset;
-            final currentShadowOffset = (1.0 - t).clamp(0.0, 1.0) * baseShadow;
-            final pressTranslate = t * baseShadow;
-
-            return Transform.translate(
-              offset: Offset(pressTranslate, pressTranslate),
-              child: CustomPaint(
-                painter: NeoTagPainter(
-                  color: bgColor,
-                  borderColor: colors.border,
-                  shadowColor: colors.shadow,
-                  borderWidth: baseBorderWidth,
-                  shadowOffset: currentShadowOffset,
-                  noseWidth: noseWidth,
-                  cornerRadius: 11.0,
-                  tipRadius: 3.5,
-                ),
-                child: Container(
-                  height: widget.height,
-                  padding: const EdgeInsets.fromLTRB(
-                    noseWidth + 6.0,
-                    4.0,
-                    8.0,
-                    4.0,
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                      if (widget.isSelected) ...[
-                        Icon(
-                          Icons.check,
-                          size: 16,
-                          color: fgColor,
-                        ),
-                        const SizedBox(width: 4.0),
-                      ],
-                      Text(
-                        '#${widget.name}',
-                        style: TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w900,
-                          color: fgColor,
-                          letterSpacing: -0.2,
-                        ),
-                      ),
-                      const SizedBox(width: 8.0),
-                      Container(
-                        constraints: const BoxConstraints(
-                          minWidth: 24,
-                          minHeight: 24,
-                        ),
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 6,
-                          vertical: 2,
-                        ),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(
-                            color: AppTheme.border,
-                            width: 2.0,
-                          ),
-                        ),
-                        alignment: Alignment.center,
-                        child: Text(
-                          '${widget.count}',
-                          style: const TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w900,
-                            color: AppTheme.border,
-                            height: 1.0,
-                          ),
-                        ),
-                      ),
-                    ],
+        child: RepaintBoundary(
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              if (baseShadow > 0)
+                Positioned.fill(
+                  child: CustomPaint(
+                    painter: _NeoTagShadowPainter(
+                      shadowColor: colors.shadow,
+                      shadowOffset: baseShadow,
+                      noseWidth: noseWidth,
+                      cornerRadius: 11.0,
+                      tipRadius: 3.5,
+                    ),
                   ),
                 ),
+              AnimatedBuilder(
+                animation: _animation,
+                child: foregroundTag,
+                builder: (context, child) {
+                  final pressTranslate = _animation.value * baseShadow;
+                  return Transform.translate(
+                    offset: Offset(pressTranslate, pressTranslate),
+                    child: child,
+                  );
+                },
               ),
-            );
-          },
+            ],
+          ),
         ),
       ),
     );
+  }
+}
+
+Path _buildNeoTagPath(
+  Size size, {
+  required double noseWidth,
+  required double cornerRadius,
+  required double tipRadius,
+  Offset offset = Offset.zero,
+}) {
+  final path = Path();
+  final ox = offset.dx;
+  final oy = offset.dy;
+  final w = size.width + ox;
+  final h = size.height + oy;
+  final midY = oy + (size.height / 2.0);
+  final actualNose = noseWidth.clamp(12.0, size.height * 0.55);
+  final actualRadius = cornerRadius.clamp(4.0, size.height / 2.0);
+
+  // Start at top-left chamfer junction
+  path.moveTo(ox + actualNose, oy);
+
+  // Top edge
+  path.lineTo(w - actualRadius, oy);
+
+  // Top-right rounded corner
+  path.arcToPoint(
+    Offset(w, oy + actualRadius),
+    radius: Radius.circular(actualRadius),
+  );
+
+  // Right edge
+  path.lineTo(w, h - actualRadius);
+
+  // Bottom-right rounded corner
+  path.arcToPoint(
+    Offset(w - actualRadius, h),
+    radius: Radius.circular(actualRadius),
+  );
+
+  // Bottom edge
+  path.lineTo(ox + actualNose, h);
+
+  // Bottom-left angled edge to tip
+  path.lineTo(ox + tipRadius * 0.8, midY + tipRadius * 1.2);
+
+  // Left tip arc
+  path.arcToPoint(
+    Offset(ox + tipRadius * 0.8, midY - tipRadius * 1.2),
+    radius: Radius.circular(tipRadius),
+  );
+
+  // Top-left angled edge back to start
+  path.close();
+
+  return path;
+}
+
+class _NeoTagShadowPainter extends CustomPainter {
+  final Color shadowColor;
+  final double shadowOffset;
+  final double noseWidth;
+  final double cornerRadius;
+  final double tipRadius;
+
+  const _NeoTagShadowPainter({
+    required this.shadowColor,
+    required this.shadowOffset,
+    this.noseWidth = 22.0,
+    this.cornerRadius = 11.0,
+    this.tipRadius = 3.5,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (size.width <= 0 || size.height <= 0 || shadowOffset <= 0) return;
+    final shadowPath = _buildNeoTagPath(
+      size,
+      noseWidth: noseWidth,
+      cornerRadius: cornerRadius,
+      tipRadius: tipRadius,
+      offset: Offset(shadowOffset, shadowOffset),
+    );
+    final shadowPaint = Paint()
+      ..color = shadowColor
+      ..style = PaintingStyle.fill;
+    canvas.drawPath(shadowPath, shadowPaint);
+  }
+
+  @override
+  bool shouldRepaint(covariant _NeoTagShadowPainter oldDelegate) {
+    return oldDelegate.shadowColor != shadowColor ||
+        oldDelegate.shadowOffset != shadowOffset ||
+        oldDelegate.noseWidth != noseWidth ||
+        oldDelegate.cornerRadius != cornerRadius ||
+        oldDelegate.tipRadius != tipRadius;
   }
 }
 
@@ -315,64 +431,18 @@ class NeoTagPainter extends CustomPainter {
     this.tipRadius = 3.5,
   });
 
-  Path _createTagPath(Size size, [Offset offset = Offset.zero]) {
-    final path = Path();
-    final ox = offset.dx;
-    final oy = offset.dy;
-    final w = size.width + ox;
-    final h = size.height + oy;
-    final midY = oy + (size.height / 2.0);
-    final actualNose = (noseWidth).clamp(12.0, size.height * 0.55);
-    final actualRadius = (cornerRadius).clamp(4.0, size.height / 2.0);
-
-    // Start at top-left chamfer junction
-    path.moveTo(ox + actualNose, oy);
-
-    // Top edge
-    path.lineTo(w - actualRadius, oy);
-
-    // Top-right rounded corner
-    path.arcToPoint(
-      Offset(w, oy + actualRadius),
-      radius: Radius.circular(actualRadius),
-    );
-
-    // Right edge
-    path.lineTo(w, h - actualRadius);
-
-    // Bottom-right rounded corner
-    path.arcToPoint(
-      Offset(w - actualRadius, h),
-      radius: Radius.circular(actualRadius),
-    );
-
-    // Bottom edge
-    path.lineTo(ox + actualNose, h);
-
-    // Bottom-left angled edge to tip
-    path.lineTo(ox + tipRadius * 0.8, midY + tipRadius * 1.2);
-
-    // Left tip arc
-    path.arcToPoint(
-      Offset(ox + tipRadius * 0.8, midY - tipRadius * 1.2),
-      radius: Radius.circular(tipRadius),
-    );
-
-    // Top-left angled edge back to start
-    path.close();
-
-    return path;
-  }
-
   @override
   void paint(Canvas canvas, Size size) {
     if (size.width <= 0 || size.height <= 0) return;
 
-    // 1. Draw solid black drop shadow
+    // 1. Draw solid black drop shadow (when rendered standalone)
     if (shadowOffset > 0) {
-      final shadowPath = _createTagPath(
+      final shadowPath = _buildNeoTagPath(
         size,
-        Offset(shadowOffset, shadowOffset),
+        noseWidth: noseWidth,
+        cornerRadius: cornerRadius,
+        tipRadius: tipRadius,
+        offset: Offset(shadowOffset, shadowOffset),
       );
       final shadowPaint = Paint()
         ..color = shadowColor
@@ -381,7 +451,12 @@ class NeoTagPainter extends CustomPainter {
     }
 
     // 2. Draw tag body fill
-    final tagPath = _createTagPath(size);
+    final tagPath = _buildNeoTagPath(
+      size,
+      noseWidth: noseWidth,
+      cornerRadius: cornerRadius,
+      tipRadius: tipRadius,
+    );
     final fillPaint = Paint()
       ..color = color
       ..style = PaintingStyle.fill;

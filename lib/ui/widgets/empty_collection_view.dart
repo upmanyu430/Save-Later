@@ -68,63 +68,63 @@ class _EmptyFolderGraphicState extends State<EmptyFolderGraphic>
       child: SizedBox(
         width: w,
         height: h,
-        child: AnimatedBuilder(
-          animation: _floatAnimation,
-          builder: (context, _) {
-            final progress = _floatAnimation.value;
+        child: RepaintBoundary(
+          child: AnimatedBuilder(
+            animation: _floatAnimation,
+            child: SizedBox(
+              width: w,
+              height: h,
+              child: CustomPaint(
+                size: Size(w, h),
+                painter: const _FolderBodyPainter(),
+              ),
+            ),
+            builder: (context, folderBody) {
+              final progress = _floatAnimation.value;
 
-            // Calm entrance transition settling to 0.0 at rest
-            final floatY = lerpDouble(-8.0, 0.0, progress)!;
-            final totalOffsetY = floatY;
+              // Calm entrance transition settling to 0.0 at rest
+              final floatY = lerpDouble(-8.0, 0.0, progress)!;
+              final totalOffsetY = floatY;
 
-            // Subtle tilt settling to 0.0
-            final tiltAngle = lerpDouble(-0.015, 0.0, progress)!;
+              // Subtle tilt settling to 0.0
+              final tiltAngle = lerpDouble(-0.015, 0.0, progress)!;
 
-            // Ground shadow settles to grounded resting state
-            final shadowScale = lerpDouble(0.85, 1.0, progress)!.clamp(0.0, 1.2);
-            final shadowOpacity = lerpDouble(0.50, 0.85, progress)!.clamp(0.0, 1.0);
+              // Ground shadow settles to grounded resting state
+              final shadowScale = lerpDouble(0.85, 1.0, progress)!.clamp(0.0, 1.2);
+              final shadowOpacity = lerpDouble(0.50, 0.85, progress)!.clamp(0.0, 1.0);
 
-            return Stack(
-              alignment: Alignment.center,
-              clipBehavior: Clip.none,
-              children: [
-                // 1. Ground shadow (anchored at base)
-                Positioned(
-                  bottom: h * 0.01,
-                  child: Transform.scale(
-                    scaleX: shadowScale,
-                    scaleY: shadowScale,
-                    child: Opacity(
-                      opacity: shadowOpacity,
+              return Stack(
+                alignment: Alignment.center,
+                clipBehavior: Clip.none,
+                children: [
+                  // 1. Ground shadow (anchored at base, alpha applied in painter to avoid saveLayer)
+                  Positioned(
+                    bottom: h * 0.01,
+                    child: Transform.scale(
+                      scaleX: shadowScale,
+                      scaleY: shadowScale,
                       child: SizedBox(
                         width: w,
                         height: h,
                         child: CustomPaint(
                           size: Size(w, h),
-                          painter: const _FolderShadowPainter(),
+                          painter: _FolderShadowPainter(opacity: shadowOpacity),
                         ),
                       ),
                     ),
                   ),
-                ),
-                // 2. Folder body + tabs
-                Transform.translate(
-                  offset: Offset(0, totalOffsetY),
-                  child: Transform.rotate(
-                    angle: tiltAngle,
-                    child: SizedBox(
-                      width: w,
-                      height: h,
-                      child: CustomPaint(
-                        size: Size(w, h),
-                        painter: const _FolderBodyPainter(),
-                      ),
+                  // 2. Folder body + tabs
+                  Transform.translate(
+                    offset: Offset(0, totalOffsetY),
+                    child: Transform.rotate(
+                      angle: tiltAngle,
+                      child: folderBody,
                     ),
                   ),
-                ),
-              ],
-            );
-          },
+                ],
+              );
+            },
+          ),
         ),
       ),
     );
@@ -133,7 +133,9 @@ class _EmptyFolderGraphicState extends State<EmptyFolderGraphic>
 
 /// Painter for the soft ground shadow.
 class _FolderShadowPainter extends CustomPainter {
-  const _FolderShadowPainter();
+  final double opacity;
+
+  const _FolderShadowPainter({required this.opacity});
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -141,7 +143,7 @@ class _FolderShadowPainter extends CustomPainter {
     final h = size.height;
 
     final shadowPaint = Paint()
-      ..color = const Color(0xFFC7CBD1)
+      ..color = const Color(0xFFC7CBD1).withValues(alpha: opacity)
       ..style = PaintingStyle.fill;
     final shadowRect = Rect.fromCenter(
       center: Offset(w * 0.49, h * 0.94),
@@ -152,7 +154,8 @@ class _FolderShadowPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+  bool shouldRepaint(covariant _FolderShadowPainter oldDelegate) =>
+      oldDelegate.opacity != opacity;
 }
 
 /// Painter for the folder flaps and body.
