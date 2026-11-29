@@ -326,7 +326,7 @@ void main() {
       expect(find.byIcon(Icons.push_pin_outlined), findsNothing);
     });
 
-    testWidgets('When library has no tags, sample tags from design mockup are displayed', (tester) async {
+    testWidgets('When library has no tags, empty state is displayed without dummy tags', (tester) async {
       final fakeRepo = FakeIsarRepository();
 
       await tester.pumpWidget(
@@ -342,29 +342,19 @@ void main() {
 
       await tester.pumpAndSettle();
 
-      // TAGS header is present
+      // TAGS header is present with count 0
       expect(find.text('TAGS'), findsOneWidget);
+      expect(find.text('0'), findsWidgets);
 
-      // Sample tags from image are rendered
-      expect(find.text('#recipes'), findsOneWidget);
-      expect(find.text('11'), findsOneWidget);
-      expect(find.text('#travel'), findsOneWidget);
-      expect(find.text('9'), findsOneWidget);
-      expect(find.text('#design'), findsOneWidget);
-      expect(find.text('8'), findsOneWidget);
-      expect(find.text('#japan'), findsOneWidget);
-      expect(find.text('7'), findsOneWidget);
-      expect(find.text('#reading list'), findsOneWidget);
-      expect(find.text('#interior'), findsOneWidget);
-      expect(find.text('#workout'), findsOneWidget);
-      expect(find.text('#coffee'), findsOneWidget);
-      expect(find.text('#gift ideas'), findsOneWidget);
-      expect(find.text('#weeknight'), findsOneWidget);
-      expect(find.text('#typography'), findsOneWidget);
-      expect(find.text('#beach'), findsOneWidget);
-      expect(find.text('#podcast'), findsOneWidget);
-      expect(find.text('#music'), findsOneWidget);
-      expect(find.text('#diy'), findsOneWidget);
+      // Empty state is rendered
+      expect(find.text('No tags yet'), findsOneWidget);
+      expect(find.text('Add tags to your bookmarks to browse them here'), findsOneWidget);
+
+      // Dummy sample tags are NOT rendered
+      expect(find.text('#recipes'), findsNothing);
+      expect(find.text('#travel'), findsNothing);
+      expect(find.text('#design'), findsNothing);
+      expect(find.text('#japan'), findsNothing);
     });
   });
 

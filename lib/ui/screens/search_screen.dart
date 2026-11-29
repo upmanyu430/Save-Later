@@ -385,9 +385,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
           ],
         );
       case LibraryTab.tags:
-        final displayedCount = _sortedTagEntries.isNotEmpty
-            ? _sortedTagEntries.length
-            : NeoTagBadge.sampleTags.length;
+        final displayedCount = _sortedTagEntries.length;
         return Row(
           children: [
             Icon(
@@ -646,9 +644,41 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
   List<Widget> _buildTagsSlivers(List<Bookmark> allBookmarks) {
     final colors = context.appColors;
 
-    final displayedTags = _sortedTagEntries.isNotEmpty
-        ? _sortedTagEntries
-        : NeoTagBadge.sampleTags;
+    if (_sortedTagEntries.isEmpty) {
+      return [
+        SliverToBoxAdapter(
+          child: Center(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 48, horizontal: 24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.local_offer_outlined,
+                      size: 48, color: colors.textMuted),
+                  const SizedBox(height: 12),
+                  Text(
+                    'No tags yet',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w700,
+                      fontSize: 16,
+                      color: colors.textSecondary,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    'Add tags to your bookmarks to browse them here',
+                    style: TextStyle(fontSize: 13, color: colors.textMuted),
+                    textAlign: TextAlign.center,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ];
+    }
+
+    final displayedTags = _sortedTagEntries;
 
     // Filter bookmarks for currently selected tag
     final matchingBookmarks = _selectedTagFilter == null
