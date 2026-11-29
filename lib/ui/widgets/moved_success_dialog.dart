@@ -77,19 +77,11 @@ class MovedSuccessDialog extends StatelessWidget {
       constraints: const BoxConstraints(maxWidth: AppDimensions.maxDialogWidth),
       child: Container(
       margin: const EdgeInsets.symmetric(horizontal: 28),
-      padding: const EdgeInsets.fromLTRB(24, 28, 24, 24),
+      padding: const EdgeInsets.fromLTRB(26, 30, 26, 26),
       decoration: BoxDecoration(
         color: colors.card,
-        borderRadius: BorderRadius.circular(16.0),
+        borderRadius: BorderRadius.circular(55),
         border: Border.all(color: colors.border, width: 2.5),
-        boxShadow: [
-          BoxShadow(
-            color: colors.shadow,
-            offset: const Offset(2.8, 2.8),
-            blurRadius: 0,
-            spreadRadius: 0,
-          ),
-        ],
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -156,7 +148,7 @@ class MovedSuccessDialog extends StatelessWidget {
             color: AppTheme.accent,
             shadowColor: colors.shadow,
             borderWidth: 2.5,
-            borderRadius: 12.0,
+            borderRadius: 28.0,
             shadowOffset: 3.0,
             padding: const EdgeInsets.symmetric(vertical: 14),
             child: Text(
