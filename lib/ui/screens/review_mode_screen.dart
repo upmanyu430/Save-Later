@@ -337,6 +337,7 @@ class _ReviewModeScreenState extends ConsumerState<ReviewModeScreen> {
   int get completedCount => _reviewedBookmarkIds.length;
   int? _dragStartPage;
   late final BookmarkNotifier _bookmarkNotifier;
+  Offset? _pointerDownPosition;
 
   final Map<int, Widget> _cachedCards = {};
   double? _cachedCardWidth;
@@ -900,19 +901,44 @@ class _ReviewModeScreenState extends ConsumerState<ReviewModeScreen> {
                           ),
                         ),
 
-                        // Gesture driver PageView
+                        // Gesture driver PageView with transparent tap detection
                         Positioned.fill(
-                          child: NotificationListener<ScrollNotification>(
-                            onNotification: _onScrollNotification,
-                            child: PageView.builder(
-                              controller: _pageController,
-                              clipBehavior: Clip.none,
-                              itemCount: unreadBookmarks.length + 1,
-                              onPageChanged: _onPageChanged,
-                              physics: const ReviewDeckScrollPhysics(),
-                              itemBuilder: (context, index) {
-                                return const SizedBox.expand();
-                              },
+                          child: Listener(
+                            behavior: HitTestBehavior.translucent,
+                            onPointerDown: (event) {
+                              _pointerDownPosition = event.position;
+                            },
+                            onPointerUp: (event) {
+                              final downPos = _pointerDownPosition;
+                              _pointerDownPosition = null;
+                              if (downPos != null) {
+                                final delta = (event.position - downPos).distance;
+                                if (delta < 18.0 &&
+                                    currentIndex < unreadBookmarks.length) {
+                                  final currentBookmark =
+                                      unreadBookmarks[currentIndex];
+                                  context.push(
+                                    '/bookmark/${currentBookmark.id}',
+                                    extra: currentBookmark,
+                                  );
+                                }
+                              }
+                            },
+                            onPointerCancel: (_) {
+                              _pointerDownPosition = null;
+                            },
+                            child: NotificationListener<ScrollNotification>(
+                              onNotification: _onScrollNotification,
+                              child: PageView.builder(
+                                controller: _pageController,
+                                clipBehavior: Clip.none,
+                                itemCount: unreadBookmarks.length + 1,
+                                onPageChanged: _onPageChanged,
+                                physics: const ReviewDeckScrollPhysics(),
+                                itemBuilder: (context, index) {
+                                  return const SizedBox.expand();
+                                },
+                              ),
                             ),
                           ),
                         ),
