@@ -131,9 +131,10 @@ void main() {
 
       await tester.pumpAndSettle();
 
-      // Initially in Overview mode: shows RECENTLY SAVED
+      // Initially in Overview mode: shows RECENTLY SAVED, hides Overview pill
       expect(find.text('RECENTLY SAVED'), findsOneWidget);
       expect(find.text('TAGS'), findsNothing);
+      expect(find.text('Overview'), findsNothing);
 
       // Verify stats: 4 unique tags (recipes, cooking, travel, japan)
       expect(find.text('4'), findsOneWidget);
@@ -143,9 +144,10 @@ void main() {
       await tester.tap(find.text('Tags'));
       await tester.pumpAndSettle();
 
-      // Now TAGS section is displayed!
+      // Now TAGS section and Overview pill are displayed!
       expect(find.text('TAGS'), findsOneWidget);
       expect(find.text('RECENTLY SAVED'), findsNothing);
+      expect(find.text('Overview'), findsOneWidget);
 
       // Verify the tag badges are present with counts
       expect(find.text('#recipes'), findsOneWidget);
@@ -158,9 +160,10 @@ void main() {
       await tester.tap(find.text('Overview'));
       await tester.pumpAndSettle();
 
-      // Back to Overview mode
+      // Back to Overview mode: Overview pill is hidden again
       expect(find.text('RECENTLY SAVED'), findsOneWidget);
       expect(find.text('TAGS'), findsNothing);
+      expect(find.text('Overview'), findsNothing);
     });
 
     testWidgets('Tapping a tag badge filters to only bookmarks with that exact tag', (tester) async {

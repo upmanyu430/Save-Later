@@ -197,61 +197,56 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Text(
-                l10n.yourLibrary,
-                style: TextStyle(
-                  fontFamily: 'Gabarito',
-                  fontSize: 13,
-                  fontWeight: FontWeight.w900,
-                  color: colors.onAccent,
-                  letterSpacing: 0.5,
-                ),
-              ),
-              GestureDetector(
-                onTap: () {
-                  AppHaptics.lightImpact();
-                  setState(() {
-                    _selectedTab = LibraryTab.overview;
-                  });
-                },
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 3.5,
-                  ),
-                  decoration: BoxDecoration(
-                    color: colors.card,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      color: colors.border,
-                      width: 2.0,
-                    ),
-                    boxShadow: _selectedTab == LibraryTab.overview
-                        ? [
-                            BoxShadow(
-                              color: colors.shadow,
-                              offset: const Offset(1.5, 1.5),
-                              blurRadius: 0,
-                            ),
-                          ]
-                        : null,
-                  ),
-                  child: Text(
-                    l10n.overview,
-                    style: TextStyle(
-                      fontFamily: 'Gabarito',
-                      fontSize: 11,
-                      fontWeight: FontWeight.w800,
-                      color: colors.textPrimary,
-                    ),
+          ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 27),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Text(
+                  l10n.yourLibrary,
+                  style: TextStyle(
+                    fontFamily: 'Gabarito',
+                    fontSize: 13,
+                    fontWeight: FontWeight.w900,
+                    color: colors.onAccent,
+                    letterSpacing: 0.5,
                   ),
                 ),
-              ),
-            ],
+                if (_selectedTab != LibraryTab.overview)
+                  GestureDetector(
+                    onTap: () {
+                      AppHaptics.lightImpact();
+                      setState(() {
+                        _selectedTab = LibraryTab.overview;
+                      });
+                    },
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 3.5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: colors.card,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: colors.border,
+                          width: 2.0,
+                        ),
+                      ),
+                      child: Text(
+                        l10n.overview,
+                        style: TextStyle(
+                          fontFamily: 'Gabarito',
+                          fontSize: 11,
+                          fontWeight: FontWeight.w800,
+                          color: colors.textPrimary,
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
           ),
           const SizedBox(height: 8),
           Row(
