@@ -275,7 +275,7 @@ class _BookmarkDetailScreenState extends ConsumerState<BookmarkDetailScreen> {
                                 borderWidth: 2,
                                 child: Text(
                                   l10n.delete,
-                                  style: TextStyle(fontWeight: FontWeight.w800, color: colors.onAccent),
+                                  style: const TextStyle(fontWeight: FontWeight.w800, color: Colors.white),
                                 ),
                               ),
                             ),
