@@ -24,8 +24,19 @@ class FaviconImage extends StatefulWidget {
 }
 
 class _FaviconImageState extends State<FaviconImage> {
+  static const int _maxCacheEntries = 256;
+  static final Map<String, int> _resolvedServiceCache = <String, int>{};
+
   int _serviceIndex = 0;
   String? _currentDomain;
+
+  static void _recordServiceIndex(String domain, int index) {
+    _resolvedServiceCache.remove(domain);
+    _resolvedServiceCache[domain] = index;
+    if (_resolvedServiceCache.length > _maxCacheEntries) {
+      _resolvedServiceCache.remove(_resolvedServiceCache.keys.first);
+    }
+  }
 
   static String? cleanDomain(String? domain, String? url) {
     if (domain != null && domain.trim().isNotEmpty) {
@@ -75,7 +86,7 @@ class _FaviconImageState extends State<FaviconImage> {
     final domain = cleanDomain(widget.domain, widget.url);
     if (domain != _currentDomain) {
       _currentDomain = domain;
-      _serviceIndex = 0;
+      _serviceIndex = domain != null ? (_resolvedServiceCache[domain] ?? 0) : 0;
     }
 
     final defaultFallback = widget.fallback ??
@@ -94,6 +105,9 @@ class _FaviconImageState extends State<FaviconImage> {
       return defaultFallback;
     }
 
+    final dpr = MediaQuery.devicePixelRatioOf(context);
+    final cacheSize = (widget.size * dpr).round().clamp(24, 128);
+
     return ClipRRect(
       borderRadius: BorderRadius.circular(widget.borderRadius),
       child: Image.network(
@@ -101,12 +115,24 @@ class _FaviconImageState extends State<FaviconImage> {
         key: ValueKey('${domain}_$_serviceIndex'),
         width: widget.size,
         height: widget.size,
+        cacheWidth: cacheSize,
+        cacheHeight: cacheSize,
+        gaplessPlayback: true,
+        filterQuality: FilterQuality.medium,
         fit: BoxFit.contain,
+        frameBuilder: (context, child, frame, wasSynchronouslyLoaded) {
+          if (wasSynchronouslyLoaded || frame != null) {
+            _recordServiceIndex(domain, _serviceIndex);
+          }
+          return child;
+        },
         errorBuilder: (context, error, stackTrace) {
+          final nextIndex = _serviceIndex + 1;
+          _recordServiceIndex(domain, nextIndex);
           WidgetsBinding.instance.addPostFrameCallback((_) {
             if (mounted && _serviceIndex < urls.length) {
               setState(() {
-                _serviceIndex++;
+                _serviceIndex = nextIndex;
               });
             }
           });

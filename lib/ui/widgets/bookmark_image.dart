@@ -31,18 +31,55 @@ class BookmarkImage extends StatefulWidget {
   State<BookmarkImage> createState() => _BookmarkImageState();
 }
 
-class _BookmarkImageState extends State<BookmarkImage> {
+class _BookmarkImageState extends State<BookmarkImage>
+    with SingleTickerProviderStateMixin {
   static const int _storedImage = 0;
   static const int _screenshot = 1;
   static const int _dead = 2;
+  static const int _maxStageCacheEntries = 256;
 
-  int _stage = _screenshot;
+  static final Map<String, int> _stageCache = <String, int>{};
+
+  late int _stage;
   Timer? _timeoutTimer;
+  late final AnimationController _fadeController;
+  late final Animation<double> _fadeAnimation;
+  bool _didStartFade = false;
+
+  String get _cacheKey => '${widget.url}|${widget.imageUrl ?? ''}';
+
+  int _initialStageForWidget() {
+    final cached = _stageCache[_cacheKey];
+    if (cached != null) {
+      // Refresh LRU position.
+      _stageCache.remove(_cacheKey);
+      _stageCache[_cacheKey] = cached;
+      return cached;
+    }
+    return _hasStoredImage ? _storedImage : _screenshot;
+  }
+
+  void _recordStage(int stage) {
+    final key = _cacheKey;
+    _stageCache.remove(key);
+    _stageCache[key] = stage;
+    if (_stageCache.length > _maxStageCacheEntries) {
+      _stageCache.remove(_stageCache.keys.first);
+    }
+  }
 
   @override
   void initState() {
     super.initState();
-    _stage = _hasStoredImage ? _storedImage : _screenshot;
+    _fadeController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 220),
+    );
+    _fadeAnimation = CurvedAnimation(
+      parent: _fadeController,
+      curve: Curves.easeOut,
+    );
+    _stage = _initialStageForWidget();
     _scheduleTimeout();
   }
 
@@ -51,7 +88,9 @@ class _BookmarkImageState extends State<BookmarkImage> {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.url != widget.url || oldWidget.imageUrl != widget.imageUrl) {
       _timeoutTimer?.cancel();
-      _stage = _hasStoredImage ? _storedImage : _screenshot;
+      _didStartFade = false;
+      _fadeController.value = 0.0;
+      _stage = _initialStageForWidget();
       _scheduleTimeout();
     }
   }
@@ -59,6 +98,7 @@ class _BookmarkImageState extends State<BookmarkImage> {
   @override
   void dispose() {
     _timeoutTimer?.cancel();
+    _fadeController.dispose();
     super.dispose();
   }
 
@@ -85,12 +125,15 @@ class _BookmarkImageState extends State<BookmarkImage> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       setState(() {
+        _didStartFade = false;
+        _fadeController.value = 0.0;
         if (_stage >= _dead) {
           _stage = _dead;
         } else {
           _stage++;
           _scheduleTimeout();
         }
+        _recordStage(_stage);
       });
     });
   }
@@ -118,33 +161,54 @@ class _BookmarkImageState extends State<BookmarkImage> {
       return widget.fallback;
     }
 
+    final dpr = MediaQuery.devicePixelRatioOf(context);
+
     return Stack(
       fit: StackFit.expand,
       children: [
         // Always display the fallback underneath immediately so no grey void is ever visible
         widget.fallback,
-        Image.network(
-          url,
-          key: ValueKey(url),
-          fit: BoxFit.cover,
-          frameBuilder: (context, child, frame, wasSynchronouslyLoaded) {
-            if (wasSynchronouslyLoaded || frame != null) {
-              _timeoutTimer?.cancel();
-            }
-            if (wasSynchronouslyLoaded) {
-              return child;
-            }
-            return AnimatedOpacity(
-              opacity: frame != null ? 1.0 : 0.0,
-              duration: const Duration(milliseconds: 300),
-              curve: Curves.easeOut,
-              child: child,
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final cacheWidth =
+                constraints.hasBoundedWidth && constraints.maxWidth > 0
+                    ? (constraints.maxWidth * dpr).round().clamp(160, 1200)
+                    : null;
+
+            return Image.network(
+              url,
+              key: ValueKey(url),
+              fit: BoxFit.cover,
+              cacheWidth: cacheWidth,
+              gaplessPlayback: true,
+              filterQuality: FilterQuality.medium,
+              frameBuilder: (context, child, frame, wasSynchronouslyLoaded) {
+                if (wasSynchronouslyLoaded) {
+                  _timeoutTimer?.cancel();
+                  _recordStage(_stage);
+                  return child;
+                }
+                if (frame != null && !_didStartFade) {
+                  _didStartFade = true;
+                  _timeoutTimer?.cancel();
+                  _recordStage(_stage);
+                  WidgetsBinding.instance.addPostFrameCallback((_) {
+                    if (mounted) {
+                      _fadeController.forward(from: 0.0);
+                    }
+                  });
+                }
+                return FadeTransition(
+                  opacity: _fadeAnimation,
+                  child: child,
+                );
+              },
+              errorBuilder: (_, __, ___) {
+                _advanceStage();
+                // Fallback is already displayed underneath in the stack
+                return const SizedBox.expand();
+              },
             );
-          },
-          errorBuilder: (_, __, ___) {
-            _advanceStage();
-            // Fallback is already displayed underneath in the stack
-            return const SizedBox.expand();
           },
         ),
       ],
