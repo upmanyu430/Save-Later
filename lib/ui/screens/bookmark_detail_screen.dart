@@ -1,4 +1,3 @@
-import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/material.dart';
@@ -49,7 +48,7 @@ class _BookmarkDetailScreenState extends ConsumerState<BookmarkDetailScreen> {
   bool _isEditingNotes = false;
   bool _notesEdited = false;
   String _lastSavedNotes = '';
-  bool _isTopBarVisible = true;
+  final ValueNotifier<bool> _topBarVisibleNotifier = ValueNotifier<bool>(true);
   bool _isDescriptionExpanded = false;
   bool _isLoading = false;
   bool _notFound = false;
@@ -145,6 +144,7 @@ class _BookmarkDetailScreenState extends ConsumerState<BookmarkDetailScreen> {
     }
     _notesController.dispose();
     _titleController.dispose();
+    _topBarVisibleNotifier.dispose();
     super.dispose();
   }
 
@@ -366,7 +366,7 @@ class _BookmarkDetailScreenState extends ConsumerState<BookmarkDetailScreen> {
               top: topInset,
               left: 0,
               right: 0,
-              height: MediaQuery.of(context).size.height * 0.34,
+              height: MediaQuery.sizeOf(context).height * 0.34,
               child: Stack(
                 fit: StackFit.expand,
                 children: [
@@ -408,22 +408,22 @@ class _BookmarkDetailScreenState extends ConsumerState<BookmarkDetailScreen> {
                 onNotification: (notification) {
                   final pixels = notification.metrics.pixels;
                   if (pixels <= 20) {
-                    if (!_isTopBarVisible) {
-                      setState(() => _isTopBarVisible = true);
+                    if (!_topBarVisibleNotifier.value) {
+                      _topBarVisibleNotifier.value = true;
                     }
                   } else if (notification is ScrollUpdateNotification) {
                     final delta = notification.scrollDelta ?? 0;
                     if (delta > 2) {
                       // Scrolling down -> hide top buttons
-                      if (_isTopBarVisible) {
-                        setState(() => _isTopBarVisible = false);
+                      if (_topBarVisibleNotifier.value) {
+                        _topBarVisibleNotifier.value = false;
                       }
                     }
                   } else if (notification is UserScrollNotification) {
                     if (notification.direction == ScrollDirection.reverse &&
                         pixels > 20) {
-                      if (_isTopBarVisible) {
-                        setState(() => _isTopBarVisible = false);
+                      if (_topBarVisibleNotifier.value) {
+                        _topBarVisibleNotifier.value = false;
                       }
                     }
                   }
@@ -432,7 +432,7 @@ class _BookmarkDetailScreenState extends ConsumerState<BookmarkDetailScreen> {
                 child: CustomScrollView(
               slivers: [
                 SliverToBoxAdapter(
-                  child: SizedBox(height: MediaQuery.of(context).size.height * 0.29),
+                  child: SizedBox(height: MediaQuery.sizeOf(context).height * 0.29),
                 ),
                 SliverToBoxAdapter(
                   child: Container(
@@ -890,59 +890,65 @@ class _BookmarkDetailScreenState extends ConsumerState<BookmarkDetailScreen> {
           // 3. Top Floating App Bar
           Positioned(
             top: 0, left: 0, right: 0,
-            child: AnimatedSlide(
-              duration: const Duration(milliseconds: 250),
-              curve: Curves.easeInOut,
-              offset: _isTopBarVisible ? Offset.zero : const Offset(0, -1.3),
-              child: AnimatedOpacity(
-                duration: const Duration(milliseconds: 200),
-                opacity: _isTopBarVisible ? 1.0 : 0.0,
-                child: IgnorePointer(
-                  ignoring: !_isTopBarVisible,
-                  child: SafeArea(
-                    child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              SizedBox(
-                                width: 44,
-                                height: 44,
-                                child: NeoButton(
-                                  onPressed: () => context.pop(),
-                                  padding: EdgeInsets.zero,
-                                  color: colors.card,
-                                  borderRadius: AppDimensions.radiusMd,
-                                  borderWidth: AppDimensions.borderWidthMd,
-                                  child: Icon(Icons.arrow_back, size: AppDimensions.iconSizeMd, color: colors.textPrimary),
-                                ),
-                              ),
-                              SizedBox(
-                                width: 44,
-                                height: 44,
-                                child: NeoButton(
-                                  onPressed: () async {
-                                    await ref.read(bookmarkNotifierProvider.notifier).togglePin(bookmark);
-                                    if (mounted) {
-                                      setState(() {});
-                                    }
-                                  },
-                                  padding: EdgeInsets.zero,
-                                  color: bookmark.isPinned ? const Color(0xFFFFD166) : colors.card,
-                                  borderRadius: AppDimensions.radiusMd,
-                                  borderWidth: AppDimensions.borderWidthMd,
-                                  child: PinIcon(
-                                    isPinned: bookmark.isPinned,
-                                    size: AppDimensions.iconSizeMd,
-                                    color: bookmark.isPinned ? colors.onAccent : colors.textPrimary,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
+            child: ValueListenableBuilder<bool>(
+              valueListenable: _topBarVisibleNotifier,
+              builder: (context, isTopBarVisible, child) {
+                return AnimatedSlide(
+                  duration: const Duration(milliseconds: 250),
+                  curve: Curves.easeInOut,
+                  offset: isTopBarVisible ? Offset.zero : const Offset(0, -1.3),
+                  child: AnimatedOpacity(
+                    duration: const Duration(milliseconds: 200),
+                    opacity: isTopBarVisible ? 1.0 : 0.0,
+                    child: IgnorePointer(
+                      ignoring: !isTopBarVisible,
+                      child: child,
                     ),
                   ),
+                );
+              },
+              child: SafeArea(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      SizedBox(
+                        width: 44,
+                        height: 44,
+                        child: NeoButton(
+                          onPressed: () => context.pop(),
+                          padding: EdgeInsets.zero,
+                          color: colors.card,
+                          borderRadius: AppDimensions.radiusMd,
+                          borderWidth: AppDimensions.borderWidthMd,
+                          child: Icon(Icons.arrow_back, size: AppDimensions.iconSizeMd, color: colors.textPrimary),
+                        ),
+                      ),
+                      SizedBox(
+                        width: 44,
+                        height: 44,
+                        child: NeoButton(
+                          onPressed: () async {
+                            await ref.read(bookmarkNotifierProvider.notifier).togglePin(bookmark);
+                            if (mounted) {
+                              setState(() {});
+                            }
+                          },
+                          padding: EdgeInsets.zero,
+                          color: bookmark.isPinned ? const Color(0xFFFFD166) : colors.card,
+                          borderRadius: AppDimensions.radiusMd,
+                          borderWidth: AppDimensions.borderWidthMd,
+                          child: PinIcon(
+                            isPinned: bookmark.isPinned,
+                            size: AppDimensions.iconSizeMd,
+                            color: bookmark.isPinned ? colors.onAccent : colors.textPrimary,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               ),
             ),
           ),
@@ -1378,7 +1384,8 @@ class _ActionStripButtonState extends State<ActionStripButton> with SingleTicker
                                   const SizedBox(height: 5),
                                   Text(
                                     widget.label,
-                                    style: GoogleFonts.gabarito(
+                                    style: TextStyle(
+                                      fontFamily: 'Gabarito',
                                       color: fgColor,
                                       fontWeight: FontWeight.bold,
                                       fontSize: 11.5,

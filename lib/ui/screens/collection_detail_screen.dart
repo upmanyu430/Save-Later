@@ -7,7 +7,6 @@ import 'package:share_plus/share_plus.dart';
 import '../../models/collection.dart';
 import '../../models/bookmark.dart';
 import '../../providers/providers.dart';
-import 'package:google_fonts/google_fonts.dart';
 import '../../utils/url_helper.dart';
 import '../../utils/app_haptics.dart';
 import '../widgets/neo_box.dart';
@@ -537,10 +536,18 @@ class _CollectionDetailScreenState extends ConsumerState<CollectionDetailScreen>
                               );
                             }
 
-                            final pinnedBookmarks = bookmarks.where((b) => b.isPinned).toList();
-                            final unpinnedBookmarks = bookmarks.where((b) => !b.isPinned).toList();
+                            final pinnedBookmarks = <Bookmark>[];
+                            final unpinnedBookmarks = <Bookmark>[];
+                            for (final b in bookmarks) {
+                              if (b.isPinned) {
+                                pinnedBookmarks.add(b);
+                              } else {
+                                unpinnedBookmarks.add(b);
+                              }
+                            }
 
                             return CustomScrollView(
+                              cacheExtent: 500.0,
                               clipBehavior: Clip.hardEdge,
                               slivers: [
                                 SliverToBoxAdapter(
@@ -556,7 +563,8 @@ class _CollectionDetailScreenState extends ConsumerState<CollectionDetailScreen>
                                           widget.collectionId != null
                                               ? (effectiveCollection?.name ?? '...')
                                               : l10n.unsorted,
-                                          style: GoogleFonts.gabarito(
+                                          style: TextStyle(
+                                            fontFamily: 'Gabarito',
                                             fontSize: 32,
                                             fontWeight: FontWeight.bold,
                                             height: 1.1,
@@ -569,7 +577,8 @@ class _CollectionDetailScreenState extends ConsumerState<CollectionDetailScreen>
                                           widget.collectionId != null
                                               ? '${l10n.itemsCount(bookmarks.length)} · ${l10n.subcollectionsCount(subCollections.length)}'
                                               : l10n.itemsCount(bookmarks.length),
-                                          style: GoogleFonts.gabarito(
+                                          style: TextStyle(
+                                            fontFamily: 'Gabarito',
                                             color: colors.textSecondary,
                                             fontSize: 14,
                                             fontWeight: FontWeight.w600,
@@ -616,13 +625,18 @@ class _CollectionDetailScreenState extends ConsumerState<CollectionDetailScreen>
                                           final subCol = subCollections[index];
                                           return Consumer(
                                             builder: (context, ref, _) {
-                                              final countAsync = ref.watch(
-                                                  collectionBookmarksProvider(subCol.id));
-                                              final count =
-                                                  countAsync.valueOrNull?.length ?? 0;
-                                              final newCount = countAsync.valueOrNull?.where((b) => !b.isRead).length ?? 0;
+                                              final stats = ref.watch(
+                                                collectionStatsProvider.select(
+                                                  (asyncStats) => asyncStats
+                                                      .valueOrNull
+                                                      ?.byCollection[subCol.id],
+                                                ),
+                                              );
+                                              final count = stats?.total ?? 0;
+                                              final newCount = stats?.unread ?? 0;
                                               final hasNew = newCount > 0;
                                               return CollectionGridItem(
+                                                key: ValueKey('subcol_${subCol.id}'),
                                                 collection: subCol,
                                                 itemCount: count,
                                                 hasNewItems: hasNew,
@@ -786,7 +800,8 @@ class _CollectionDetailScreenState extends ConsumerState<CollectionDetailScreen>
                   widget.collectionId != null
                       ? 'Loading collection...'
                       : 'Loading bookmarks...',
-                  style: GoogleFonts.gabarito(
+                  style: TextStyle(
+                    fontFamily: 'Gabarito',
                     fontSize: 16,
                     fontWeight: FontWeight.w600,
                     color: colors.textPrimary,
@@ -812,7 +827,8 @@ class _CollectionDetailScreenState extends ConsumerState<CollectionDetailScreen>
                   Text(
                     l10n.errorWithMessage(e.toString()),
                     textAlign: TextAlign.center,
-                    style: GoogleFonts.gabarito(
+                    style: TextStyle(
+                      fontFamily: 'Gabarito',
                       fontSize: 16,
                       fontWeight: FontWeight.w600,
                       color: colors.textPrimary,
@@ -839,7 +855,8 @@ class _CollectionDetailScreenState extends ConsumerState<CollectionDetailScreen>
                     borderWidth: AppDimensions.borderWidthMd,
                     child: Text(
                       'Retry',
-                      style: GoogleFonts.gabarito(
+                      style: TextStyle(
+                        fontFamily: 'Gabarito',
                         fontSize: 14,
                         fontWeight: FontWeight.bold,
                         color: colors.onAccent,
@@ -998,14 +1015,16 @@ class _AddLinkModalState extends ConsumerState<AddLinkModal>
                 controller: _urlController,
                 focusNode: _focusNode,
                 textAlignVertical: TextAlignVertical.center,
-                style: GoogleFonts.gabarito(
+                style: TextStyle(
+                  fontFamily: 'Gabarito',
                   fontSize: 14.0,
                   fontWeight: FontWeight.w500,
                   color: colors.textPrimary,
                 ),
                 decoration: InputDecoration(
                   hintText: l10n.linkUrlHint,
-                  hintStyle: GoogleFonts.gabarito(
+                  hintStyle: TextStyle(
+                    fontFamily: 'Gabarito',
                     fontSize: 14.0,
                     fontWeight: FontWeight.w400,
                     color: colors.textMuted,
@@ -1027,7 +1046,8 @@ class _AddLinkModalState extends ConsumerState<AddLinkModal>
                         const SizedBox(width: 4),
                         Text(
                           'Paste',
-                          style: GoogleFonts.gabarito(
+                          style: TextStyle(
+                            fontFamily: 'Gabarito',
                             fontSize: 13,
                             fontWeight: FontWeight.bold,
                             color: colors.textPrimary,

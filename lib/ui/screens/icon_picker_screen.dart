@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:google_fonts/google_fonts.dart';
 import '../../config/app_constants.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/app_haptics.dart';
@@ -274,7 +273,8 @@ class _IconPickerScreenState extends State<IconPickerScreen> {
                   Expanded(
                     child: Text(
                       'Choose Icon',
-                      style: GoogleFonts.gabarito(
+                      style: TextStyle(
+                        fontFamily: 'Gabarito',
                         fontSize: 22,
                         fontWeight: FontWeight.bold,
                         color: colors.textPrimary,
@@ -407,7 +407,8 @@ class _IconPickerScreenState extends State<IconPickerScreen> {
                           const SizedBox(height: 12),
                           Text(
                             'No icons found',
-                            style: GoogleFonts.gabarito(
+                            style: TextStyle(
+                              fontFamily: 'Gabarito',
                               fontSize: 18,
                               fontWeight: FontWeight.bold,
                               color: colors.textPrimary,

@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:save_later/config/app_constants.dart';
 
 @immutable
@@ -168,7 +167,8 @@ class AppTheme {
         onSurface: AppColors.light.textPrimary,
       ),
       fontFamily: 'Gabarito',
-      textTheme: GoogleFonts.gabaritoTextTheme().apply(
+      textTheme: ThemeData.light().textTheme.apply(
+        fontFamily: 'Gabarito',
         bodyColor: AppColors.light.textPrimary,
         displayColor: AppColors.light.textPrimary,
       ),
@@ -179,7 +179,8 @@ class AppTheme {
           color: AppColors.light.textPrimary,
           size: AppDimensions.iconSizeLg,
         ),
-        titleTextStyle: GoogleFonts.gabarito(
+        titleTextStyle: TextStyle(
+          fontFamily: 'Gabarito',
           color: AppColors.light.textPrimary,
           fontSize: 24,
           fontWeight: FontWeight.bold,
@@ -208,7 +209,8 @@ class AppTheme {
         onSurface: AppColors.dark.textPrimary,
       ),
       fontFamily: 'Gabarito',
-      textTheme: GoogleFonts.gabaritoTextTheme(ThemeData.dark().textTheme).apply(
+      textTheme: ThemeData.dark().textTheme.apply(
+        fontFamily: 'Gabarito',
         bodyColor: AppColors.dark.textPrimary,
         displayColor: AppColors.dark.textPrimary,
       ),
@@ -219,7 +221,8 @@ class AppTheme {
           color: AppColors.dark.textPrimary,
           size: AppDimensions.iconSizeLg,
         ),
-        titleTextStyle: GoogleFonts.gabarito(
+        titleTextStyle: TextStyle(
+          fontFamily: 'Gabarito',
           color: AppColors.dark.textPrimary,
           fontSize: 24,
           fontWeight: FontWeight.bold,

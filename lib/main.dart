@@ -108,14 +108,15 @@ CustomTransitionPage<T> _buildPageWithTransition<T>({
 }) {
   return CustomTransitionPage<T>(
     key: state.pageKey,
-    child: child,
-    transitionDuration: const Duration(milliseconds: 400),
+    child: RepaintBoundary(child: child),
+    transitionDuration: const Duration(milliseconds: 320),
+    reverseTransitionDuration: const Duration(milliseconds: 260),
     transitionsBuilder: (context, animation, secondaryAnimation, child) {
       return SlideTransition(
         position: animation.drive(Tween(
           begin: const Offset(1, 0),
           end: Offset.zero,
-        ).chain(CurveTween(curve: const Cubic(0.23, 1.0, 0.32, 1.0)))),
+        ).chain(CurveTween(curve: const Cubic(0.22, 1.0, 0.36, 1.0)))),
         child: child,
       );
     },

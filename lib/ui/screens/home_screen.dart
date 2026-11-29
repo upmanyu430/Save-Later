@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_gen/gen_l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:go_router/go_router.dart';
 import 'package:receive_sharing_intent/receive_sharing_intent.dart';
 import '../../providers/app_settings_provider.dart';
@@ -210,7 +209,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
     final collectionsAsync = ref.watch(collectionsProvider);
     final isSaving = ref.watch(bookmarkNotifierProvider).isLoading;
-    final settings = ref.watch(appSettingsProvider);
+    final customHeadline = ref.watch(
+      appSettingsProvider.select((s) => s.customHomeHeadline),
+    );
     final colors = context.appColors;
     final effectiveWidth = MediaQuery.sizeOf(context).width;
     final titleFontSize = MediaQuery.textScalerOf(context).scale(
@@ -311,6 +312,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             Expanded(
               child: RepaintBoundary(
                 child: CustomScrollView(
+                  cacheExtent: 500.0,
                   clipBehavior: Clip.hardEdge,
                 slivers: [
                   SliverToBoxAdapter(
@@ -324,9 +326,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
                           // Title
               Text(
-                settings.customHomeHeadline ?? l10n.saveNowFindAnytime,
+                customHeadline ?? l10n.saveNowFindAnytime,
                 textScaler: TextScaler.noScaling,
-                style: GoogleFonts.gabarito(
+                style: TextStyle(
+                  fontFamily: 'Gabarito',
                   fontSize: titleFontSize,
                   fontWeight: FontWeight.bold,
                   height: 1.1,
@@ -353,14 +356,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                           controller: _urlController,
                           focusNode: _urlFocusNode,
                           textAlignVertical: TextAlignVertical.center,
-                          style: GoogleFonts.gabarito(
+                          style: TextStyle(
+                            fontFamily: 'Gabarito',
                             fontSize: 14.0,
                             fontWeight: FontWeight.w500,
                             color: colors.textPrimary,
                           ),
                           decoration: InputDecoration(
                             hintText: l10n.pasteLinkHint,
-                            hintStyle: GoogleFonts.gabarito(
+                            hintStyle: TextStyle(
+                              fontFamily: 'Gabarito',
                               fontSize: 14.0,
                               fontWeight: FontWeight.w400,
                               color: colors.textMuted,
@@ -424,7 +429,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               // Collections Header
               Text(
                 l10n.myCollections,
-                style: GoogleFonts.gabarito(
+                style: TextStyle(
+                  fontFamily: 'Gabarito',
                   fontSize: 22,
                   fontWeight: FontWeight.bold,
                   color: colors.textPrimary,
@@ -487,16 +493,17 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
                                 final col = collections[index - 1];
                                 return Consumer(builder: (context, ref, _) {
-                                  final countAsync = ref.watch(
-                                      collectionBookmarksProvider(col.id));
-                                  final bookmarks =
-                                      countAsync.valueOrNull ?? [];
-                                  final count = bookmarks.length;
-                                  final newCount = bookmarks
-                                      .where((b) => !b.isRead)
-                                      .length;
+                                  final stats = ref.watch(
+                                    collectionStatsProvider.select(
+                                      (asyncStats) =>
+                                          asyncStats.valueOrNull?.byCollection[col.id],
+                                    ),
+                                  );
+                                  final count = stats?.total ?? 0;
+                                  final newCount = stats?.unread ?? 0;
                                   final hasNew = newCount > 0;
                                   return CollectionGridItem(
+                                    key: ValueKey('collection_${col.id}'),
                                     collection: col,
                                     itemCount: count,
                                     hasNewItems: hasNew,
@@ -526,7 +533,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                               const SizedBox(height: AppDimensions.paddingMd),
                               Text(
                                 'Loading collections...',
-                                style: GoogleFonts.gabarito(
+                                style: TextStyle(
+                                  fontFamily: 'Gabarito',
                                   fontSize: 16,
                                   fontWeight: FontWeight.w600,
                                   color: colors.textPrimary,
@@ -557,7 +565,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                 Text(
                                   l10n.errorWithMessage(e.toString()),
                                   textAlign: TextAlign.center,
-                                  style: GoogleFonts.gabarito(
+                                  style: TextStyle(
+                                    fontFamily: 'Gabarito',
                                     fontSize: 16,
                                     fontWeight: FontWeight.w600,
                                     color: colors.textPrimary,
@@ -576,7 +585,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                   borderWidth: AppDimensions.borderWidthMd,
                                   child: Text(
                                     'Retry',
-                                    style: GoogleFonts.gabarito(
+                                    style: TextStyle(
+                                      fontFamily: 'Gabarito',
                                       fontSize: 14,
                                       fontWeight: FontWeight.bold,
                                       color: colors.onAccent,

@@ -82,6 +82,15 @@ class _AppLaunchOverlayState extends State<AppLaunchOverlay>
   static const double _dipEnd = 130.0 / 720.0;
   static const double _popEnd = 390.0 / 720.0;
   static const double _curtainStart = 430.0 / 720.0;
+  static final TextStyle _wordmarkBaseStyle = GoogleFonts.bricolageGrotesque(
+    fontSize: 28.0,
+    fontWeight: FontWeight.w900,
+    letterSpacing: 1.2,
+    height: 1.0,
+    decoration: TextDecoration.none,
+  ).copyWith(
+    fontFamilyFallback: const ['Gabarito'],
+  );
 
   AnimationController? _controller;
   late final ValueNotifier<double> _childScale;
@@ -355,15 +364,8 @@ class _AppLaunchOverlayState extends State<AppLaunchOverlay>
                                       child: Text(
                                         'SAVE LATER',
                                         textScaler: TextScaler.noScaling,
-                                        style: GoogleFonts.bricolageGrotesque(
-                                          fontSize: 28.0,
-                                          fontWeight: FontWeight.w900,
-                                          letterSpacing: 1.2,
+                                        style: _wordmarkBaseStyle.copyWith(
                                           color: colors.textPrimary,
-                                          height: 1.0,
-                                          decoration: TextDecoration.none,
-                                        ).copyWith(
-                                          fontFamilyFallback: const ['Gabarito'],
                                         ),
                                       ),
                                     ),

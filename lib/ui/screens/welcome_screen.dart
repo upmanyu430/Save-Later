@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_gen/gen_l10n/app_localizations.dart';
 import 'package:go_router/go_router.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../config/app_constants.dart';
@@ -114,7 +113,8 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                             const SizedBox(height: AppDimensions.paddingXl),
                             Text(
                               l10n.welcomeTitle,
-                              style: GoogleFonts.gabarito(
+                              style: TextStyle(
+                                fontFamily: 'Gabarito',
                                 fontSize: 36,
                                 fontWeight: FontWeight.w900,
                                 color: colors.textPrimary,
@@ -125,7 +125,8 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                             const SizedBox(height: AppDimensions.paddingMd),
                             Text(
                               l10n.welcomeSubtitle,
-                              style: GoogleFonts.gabarito(
+                              style: TextStyle(
+                                fontFamily: 'Gabarito',
                                 fontSize: 16,
                                 fontWeight: FontWeight.w600,
                                 color: colors.textSecondary,
@@ -171,7 +172,8 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                             children: [
                               Text(
                                 l10n.getStarted,
-                                style: GoogleFonts.gabarito(
+                                style: TextStyle(
+                                  fontFamily: 'Gabarito',
                                   fontSize: 17,
                                   fontWeight: FontWeight.w900,
                                   color: colors.onAccent,
@@ -239,7 +241,8 @@ class _WelcomeFeatureRow extends StatelessWidget {
           Expanded(
             child: Text(
               text,
-              style: GoogleFonts.gabarito(
+              style: TextStyle(
+                fontFamily: 'Gabarito',
                 fontSize: 14.5,
                 fontWeight: FontWeight.w700,
                 color: colors.textPrimary,

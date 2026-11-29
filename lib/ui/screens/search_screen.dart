@@ -3,7 +3,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_gen/gen_l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:google_fonts/google_fonts.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/app_haptics.dart';
 import '../widgets/neo_box.dart';
@@ -40,25 +39,79 @@ class SearchScreen extends ConsumerStatefulWidget {
 class _SearchScreenState extends ConsumerState<SearchScreen> {
   final TextEditingController _searchController = TextEditingController();
   final FocusNode _searchFocusNode = FocusNode();
+  final ValueNotifier<String> _searchQueryNotifier = ValueNotifier<String>('');
   late LibraryTab _selectedTab;
-  String _searchQuery = '';
   String? _selectedTagFilter;
+
+  List<Bookmark>? _cachedBookmarksRef;
+  int _pinnedCount = 0;
+  List<Bookmark> _pinnedBookmarks = const [];
+  Map<int, ({int total, int unread})> _collectionStats = const {};
+  List<MapEntry<String, int>> _sortedTagEntries = const [];
+
+  void _ensureStats(List<Bookmark> allBookmarks) {
+    if (identical(_cachedBookmarksRef, allBookmarks)) return;
+    _cachedBookmarksRef = allBookmarks;
+
+    var pinnedCount = 0;
+    final pinned = <Bookmark>[];
+    final colStats = <int, ({int total, int unread})>{};
+    final tagCounts = <String, int>{};
+
+    for (final b in allBookmarks) {
+      if (b.isPinned) {
+        pinnedCount++;
+        pinned.add(b);
+      }
+      final colId = b.collection.value?.id;
+      if (colId != null) {
+        final prev = colStats[colId];
+        colStats[colId] = (
+          total: (prev?.total ?? 0) + 1,
+          unread: (prev?.unread ?? 0) + (b.isRead ? 0 : 1),
+        );
+      }
+      for (final t in b.tags) {
+        final clean = t.trim();
+        if (clean.isNotEmpty) {
+          tagCounts[clean] = (tagCounts[clean] ?? 0) + 1;
+        }
+      }
+    }
+
+    final sortedTags = tagCounts.entries.toList()
+      ..sort((a, b) {
+        final cmp = b.value.compareTo(a.value);
+        if (cmp != 0) return cmp;
+        return a.key.toLowerCase().compareTo(b.key.toLowerCase());
+      });
+
+    _pinnedCount = pinnedCount;
+    _pinnedBookmarks = pinned;
+    _collectionStats = colStats;
+    _sortedTagEntries = sortedTags;
+  }
 
   @override
   void initState() {
     super.initState();
     _selectedTab = widget.initialTab;
-    _searchController.addListener(() {
-      setState(() {
-        _searchQuery = _searchController.text.toLowerCase();
-      });
-    });
+    _searchController.addListener(_onSearchChanged);
+  }
+
+  void _onSearchChanged() {
+    final next = _searchController.text.toLowerCase();
+    if (_searchQueryNotifier.value != next) {
+      _searchQueryNotifier.value = next;
+    }
   }
 
   @override
   void dispose() {
+    _searchController.removeListener(_onSearchChanged);
     _searchController.dispose();
     _searchFocusNode.dispose();
+    _searchQueryNotifier.dispose();
     super.dispose();
   }
 
@@ -82,7 +135,8 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
         const SizedBox(height: 2),
         Text(
           count,
-          style: GoogleFonts.gabarito(
+          style: TextStyle(
+            fontFamily: 'Gabarito',
             fontSize: 20,
             fontWeight: FontWeight.w900,
             color: fgColor,
@@ -92,7 +146,8 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
         const SizedBox(height: 2),
         Text(
           label,
-          style: GoogleFonts.gabarito(
+          style: TextStyle(
+            fontFamily: 'Gabarito',
             fontSize: 10.5,
             fontWeight: FontWeight.w700,
             color: fgColor,
@@ -148,7 +203,8 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
             children: [
               Text(
                 l10n.yourLibrary,
-                style: GoogleFonts.gabarito(
+                style: TextStyle(
+                  fontFamily: 'Gabarito',
                   fontSize: 13,
                   fontWeight: FontWeight.w900,
                   color: colors.onAccent,
@@ -186,7 +242,8 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                   ),
                   child: Text(
                     l10n.overview,
-                    style: GoogleFonts.gabarito(
+                    style: TextStyle(
+                      fontFamily: 'Gabarito',
                       fontSize: 11,
                       fontWeight: FontWeight.w800,
                       color: colors.textPrimary,
@@ -333,17 +390,9 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
           ],
         );
       case LibraryTab.tags:
-        final Map<String, int> tagCounts = {};
-        for (final b in allBookmarks) {
-          for (final t in b.tags) {
-            final clean = t.trim();
-            if (clean.isNotEmpty) {
-              tagCounts[clean] = (tagCounts[clean] ?? 0) + 1;
-            }
-          }
-        }
-        final displayedCount =
-            tagCounts.isNotEmpty ? tagCounts.length : NeoTagBadge.sampleTags.length;
+        final displayedCount = _sortedTagEntries.isNotEmpty
+            ? _sortedTagEntries.length
+            : NeoTagBadge.sampleTags.length;
         return Row(
           children: [
             Icon(
@@ -399,173 +448,171 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     }
   }
 
-  Widget _buildCollectionsView(
+  List<Widget> _buildCollectionsSlivers(
     List<BookmarkCollection> collections,
-    List<Bookmark> allBookmarks,
     AppLocalizations l10n,
   ) {
     final colors = context.appColors;
     if (collections.isEmpty) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 40),
-          child: Column(
-            children: [
-              Icon(Icons.folder_open_outlined,
-                  size: 48, color: colors.textMuted),
-              const SizedBox(height: 12),
-              Text(
-                l10n.myCollections,
-                style: TextStyle(
-                  fontWeight: FontWeight.w700,
-                  fontSize: 16,
-                  color: colors.textSecondary,
-                ),
+      return [
+        SliverToBoxAdapter(
+          child: Center(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 40),
+              child: Column(
+                children: [
+                  Icon(Icons.folder_open_outlined,
+                      size: 48, color: colors.textMuted),
+                  const SizedBox(height: 12),
+                  Text(
+                    l10n.myCollections,
+                    style: TextStyle(
+                      fontWeight: FontWeight.w700,
+                      fontSize: 16,
+                      color: colors.textSecondary,
+                    ),
+                  ),
+                ],
               ),
-            ],
+            ),
           ),
         ),
-      );
+      ];
     }
 
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        const maxCrossAxisExtent = AppDimensions.gridMaxCrossAxisExtent;
-        const crossAxisSpacing = AppDimensions.gridSpacingMd;
-        const desiredCardHeight = AppDimensions.gridFolderCardHeight;
-        final gridWidth = constraints.maxWidth;
-        final columnCount = (gridWidth /
-                (maxCrossAxisExtent + crossAxisSpacing))
-            .ceil()
-            .clamp(1, 10)
-            .toInt();
-        final itemWidth = (gridWidth -
-                (columnCount - 1) * crossAxisSpacing) /
-            columnCount;
+    return [
+      SliverLayoutBuilder(
+        builder: (context, constraints) {
+          const maxCrossAxisExtent = AppDimensions.gridMaxCrossAxisExtent;
+          const crossAxisSpacing = AppDimensions.gridSpacingMd;
+          const desiredCardHeight = AppDimensions.gridFolderCardHeight;
+          final gridWidth = constraints.crossAxisExtent;
+          final columnCount =
+              (gridWidth / (maxCrossAxisExtent + crossAxisSpacing))
+                  .ceil()
+                  .clamp(1, 10)
+                  .toInt();
+          final itemWidth =
+              (gridWidth - (columnCount - 1) * crossAxisSpacing) / columnCount;
 
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-
-            GridView.builder(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
-                maxCrossAxisExtent: maxCrossAxisExtent,
-                crossAxisSpacing: crossAxisSpacing,
-                mainAxisSpacing: AppDimensions.gridSpacingLg,
-                childAspectRatio: itemWidth / desiredCardHeight,
-              ),
-              itemCount: collections.length,
-              itemBuilder: (context, index) {
+          return SliverGrid(
+            gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
+              maxCrossAxisExtent: maxCrossAxisExtent,
+              crossAxisSpacing: crossAxisSpacing,
+              mainAxisSpacing: AppDimensions.gridSpacingLg,
+              childAspectRatio: itemWidth / desiredCardHeight,
+            ),
+            delegate: SliverChildBuilderDelegate(
+              (context, index) {
                 final col = collections[index];
-                final colBookmarks = allBookmarks.where((b) {
-                  return b.collection.value?.id == col.id;
-                }).toList();
-                final hasNew = colBookmarks.any((b) => !b.isRead);
-                final newCount = colBookmarks.where((b) => !b.isRead).length;
+                final stats = _collectionStats[col.id];
+                final itemCount = stats?.total ?? 0;
+                final newCount = stats?.unread ?? 0;
+                final hasNew = newCount > 0;
 
                 return CollectionGridItem(
+                  key: ValueKey('search_col_${col.id}'),
                   collection: col,
-                  itemCount: colBookmarks.length,
+                  itemCount: itemCount,
                   hasNewItems: hasNew,
                   newCount: newCount,
-                  onTap: () =>
-                      context.push('/collection/${col.id}', extra: col),
+                  onTap: () => context.push('/collection/${col.id}', extra: col),
                 );
               },
+              childCount: collections.length,
             ),
-          ],
-        );
-      },
-    );
+          );
+        },
+      ),
+    ];
   }
 
-  Widget _buildBookmarkGrid(List<Bookmark> bookmarks, {required String keyPrefix}) {
-    return LayoutBuilder(
+  Widget _buildBookmarkSliverGrid(
+    List<Bookmark> bookmarks, {
+    required String keyPrefix,
+  }) {
+    return SliverLayoutBuilder(
       builder: (context, constraints) {
         const maxCrossAxisExtent = AppDimensions.gridMaxCrossAxisExtent;
         const crossAxisSpacing = AppDimensions.gridSpacingMd;
         const desiredCardHeight = AppDimensions.gridBookmarkCardHeight;
-        final gridWidth = constraints.maxWidth;
-        final columnCount = (gridWidth /
-                (maxCrossAxisExtent + crossAxisSpacing))
-            .ceil()
-            .clamp(1, 10)
-            .toInt();
+        final gridWidth = constraints.crossAxisExtent;
+        final columnCount =
+            (gridWidth / (maxCrossAxisExtent + crossAxisSpacing))
+                .ceil()
+                .clamp(1, 10)
+                .toInt();
 
-        return GridView.builder(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
+        return SliverGrid(
           gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
             crossAxisCount: columnCount,
             crossAxisSpacing: crossAxisSpacing,
             mainAxisSpacing: AppDimensions.gridSpacingMd,
             mainAxisExtent: desiredCardHeight,
           ),
-          itemCount: bookmarks.length,
-          itemBuilder: (context, index) {
-            final b = bookmarks[index];
-            return BookmarkGridItem(
-              key: ValueKey('${keyPrefix}_${b.id}'),
-              bookmark: b,
-              showCollectionPill: true,
-            );
-          },
+          delegate: SliverChildBuilderDelegate(
+            (context, index) {
+              final b = bookmarks[index];
+              return BookmarkGridItem(
+                key: ValueKey('${keyPrefix}_${b.id}'),
+                bookmark: b,
+                showCollectionPill: true,
+              );
+            },
+            childCount: bookmarks.length,
+          ),
         );
       },
     );
   }
 
-  Widget _buildSavesView(
+  List<Widget> _buildSavesSlivers(
     List<Bookmark> allBookmarks,
-    AppLocalizations l10n,
   ) {
     final colors = context.appColors;
     if (allBookmarks.isEmpty) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 40),
-          child: Column(
-            children: [
-              Icon(Icons.bookmark_border, size: 48, color: colors.textMuted),
-              const SizedBox(height: 12),
-              Text(
-                'No saves yet',
-                style: TextStyle(
-                  fontWeight: FontWeight.w700,
-                  fontSize: 16,
-                  color: colors.textSecondary,
-                ),
+      return [
+        SliverToBoxAdapter(
+          child: Center(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 40),
+              child: Column(
+                children: [
+                  Icon(Icons.bookmark_border,
+                      size: 48, color: colors.textMuted),
+                  const SizedBox(height: 12),
+                  Text(
+                    'No saves yet',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w700,
+                      fontSize: 16,
+                      color: colors.textSecondary,
+                    ),
+                  ),
+                ],
               ),
-            ],
+            ),
           ),
         ),
-      );
+      ];
     }
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _buildBookmarkGrid(allBookmarks, keyPrefix: 'all_bookmark'),
-      ],
-    );
+    return [
+      _buildBookmarkSliverGrid(allBookmarks, keyPrefix: 'all_bookmark'),
+    ];
   }
 
-  Widget _buildPinnedView(
-    List<Bookmark> allBookmarks,
-    AppLocalizations l10n,
-  ) {
+  List<Widget> _buildPinnedSlivers() {
     final colors = context.appColors;
-    final pinned = allBookmarks.where((b) => b.isPinned).toList();
+    final pinned = _pinnedBookmarks;
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        if (pinned.isEmpty)
-          Center(
+    if (pinned.isEmpty) {
+      return [
+        SliverToBoxAdapter(
+          child: Center(
             child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 36, horizontal: 16),
+              padding:
+                  const EdgeInsets.symmetric(vertical: 36, horizontal: 16),
               child: Column(
                 children: [
                   PinIcon(
@@ -591,42 +638,26 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                 ],
               ),
             ),
-          )
-        else
-          _buildBookmarkGrid(pinned, keyPrefix: 'pinned_bookmark'),
-      ],
-    );
-  }
-
-  Widget _buildTagsView(List<Bookmark> allBookmarks) {
-    final colors = context.appColors;
-
-    // Collect tags from real bookmarks
-    final Map<String, int> tagCounts = {};
-    for (final b in allBookmarks) {
-      for (final t in b.tags) {
-        final clean = t.trim();
-        if (clean.isNotEmpty) {
-          tagCounts[clean] = (tagCounts[clean] ?? 0) + 1;
-        }
-      }
+          ),
+        ),
+      ];
     }
 
-    final userTags = tagCounts.entries
-        .map((e) => MapEntry(e.key, e.value))
-        .toList()
-      ..sort((a, b) {
-        final cmp = b.value.compareTo(a.value);
-        if (cmp != 0) return cmp;
-        return a.key.toLowerCase().compareTo(b.key.toLowerCase());
-      });
+    return [
+      _buildBookmarkSliverGrid(pinned, keyPrefix: 'pinned_bookmark'),
+    ];
+  }
 
-    final displayedTags =
-        userTags.isNotEmpty ? userTags : NeoTagBadge.sampleTags;
+  List<Widget> _buildTagsSlivers(List<Bookmark> allBookmarks) {
+    final colors = context.appColors;
+
+    final displayedTags = _sortedTagEntries.isNotEmpty
+        ? _sortedTagEntries
+        : NeoTagBadge.sampleTags;
 
     // Filter bookmarks for currently selected tag
     final matchingBookmarks = _selectedTagFilter == null
-        ? <Bookmark>[]
+        ? const <Bookmark>[]
         : allBookmarks.where((b) {
             final target = _selectedTagFilter!.startsWith('#')
                 ? _selectedTagFilter!.substring(1).trim().toLowerCase()
@@ -639,115 +670,165 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
             });
           }).toList();
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        SizedBox(
-          width: double.infinity,
-          child: Wrap(
-            alignment: WrapAlignment.center,
-            runAlignment: WrapAlignment.center,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: 12.0,
-            runSpacing: 16.0,
-            children: List.generate(displayedTags.length, (index) {
-              final entry = displayedTags[index];
-              final tilt = NeoTagBadge.getTilt(index);
-              final isTagSelected = _selectedTagFilter != null &&
-                  (_selectedTagFilter!.toLowerCase().trim() ==
-                      entry.key.toLowerCase().trim());
+    return [
+      SliverToBoxAdapter(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SizedBox(
+              width: double.infinity,
+              child: Wrap(
+                alignment: WrapAlignment.center,
+                runAlignment: WrapAlignment.center,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 12.0,
+                runSpacing: 16.0,
+                children: List.generate(displayedTags.length, (index) {
+                  final entry = displayedTags[index];
+                  final tilt = NeoTagBadge.getTilt(index);
+                  final isTagSelected = _selectedTagFilter != null &&
+                      (_selectedTagFilter!.toLowerCase().trim() ==
+                          entry.key.toLowerCase().trim());
 
-              return NeoTagBadge(
-                name: entry.key,
-                count: entry.value,
-                color: NeoTagBadge.getColor(entry.key, index),
-                tilt: tilt,
-                isSelected: isTagSelected,
-                onTap: () {
-                  setState(() {
-                    if (isTagSelected) {
-                      _selectedTagFilter = null;
-                    } else {
-                      _selectedTagFilter = entry.key;
-                    }
-                  });
-                },
-              );
-            }),
-          ),
-        ),
-        if (_selectedTagFilter != null) ...[
-          const SizedBox(height: 28),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
+                  return NeoTagBadge(
+                    name: entry.key,
+                    count: entry.value,
+                    color: NeoTagBadge.getColor(entry.key, index),
+                    tilt: tilt,
+                    isSelected: isTagSelected,
+                    onTap: () {
+                      setState(() {
+                        if (isTagSelected) {
+                          _selectedTagFilter = null;
+                        } else {
+                          _selectedTagFilter = entry.key;
+                        }
+                      });
+                    },
+                  );
+                }),
+              ),
+            ),
+            if (_selectedTagFilter != null) ...[
+              const SizedBox(height: 28),
               Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Icon(
-                    Icons.bookmark_outline,
-                    size: 18,
-                    color: colors.textPrimary,
-                  ),
-                  const SizedBox(width: 8),
-                  Text(
-                    'TAGGED #${_selectedTagFilter!.toUpperCase()}',
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w900,
-                      color: colors.textPrimary,
-                      letterSpacing: 0.5,
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                    decoration: BoxDecoration(
-                      color: colors.card,
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: colors.border, width: 1.5),
-                    ),
-                    child: Text(
-                      '${matchingBookmarks.length}',
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w900,
+                  Row(
+                    children: [
+                      Icon(
+                        Icons.bookmark_outline,
+                        size: 18,
                         color: colors.textPrimary,
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        'TAGGED #${_selectedTagFilter!.toUpperCase()}',
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w900,
+                          color: colors.textPrimary,
+                          letterSpacing: 0.5,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 8, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: colors.card,
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(color: colors.border, width: 1.5),
+                        ),
+                        child: Text(
+                          '${matchingBookmarks.length}',
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w900,
+                            color: colors.textPrimary,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  GestureDetector(
+                    onTap: () {
+                      AppHaptics.lightImpact();
+                      setState(() => _selectedTagFilter = null);
+                    },
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 10, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: colors.card,
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: colors.border, width: 2),
+                        boxShadow: [
+                          BoxShadow(
+                            color: colors.shadow,
+                            offset: const Offset(1.5, 1.5),
+                          ),
+                        ],
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.close,
+                              size: 14, color: colors.textPrimary),
+                          const SizedBox(width: 4),
+                          Text(
+                            'Clear',
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.bold,
+                              color: colors.textPrimary,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ),
                 ],
               ),
-              GestureDetector(
-                onTap: () {
-                  AppHaptics.lightImpact();
-                  setState(() => _selectedTagFilter = null);
-                },
-                child: Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: colors.card,
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: colors.border, width: 2),
-                    boxShadow: [
-                      BoxShadow(
-                        color: colors.shadow,
-                        offset: const Offset(1.5, 1.5),
-                      ),
-                    ],
+              const SizedBox(height: 16),
+              if (matchingBookmarks.isEmpty)
+                Center(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 32),
+                    child: Column(
+                      children: [
+                        Icon(Icons.bookmark_border,
+                            size: 40, color: colors.textMuted),
+                        const SizedBox(height: 8),
+                        Text(
+                          'No bookmarks found with tag #$_selectedTagFilter',
+                          style: TextStyle(
+                            fontWeight: FontWeight.w600,
+                            fontSize: 14,
+                            color: colors.textSecondary,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
+                ),
+            ] else ...[
+              const SizedBox(height: 24),
+              Center(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 16),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(Icons.close, size: 14, color: colors.textPrimary),
-                      const SizedBox(width: 4),
+                      Icon(Icons.touch_app_outlined,
+                          size: 16, color: colors.textMuted),
+                      const SizedBox(width: 6),
                       Text(
-                        'Clear',
+                        'Tap any tag above to view its bookmarks',
                         style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.bold,
-                          color: colors.textPrimary,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: colors.textSecondary,
                         ),
                       ),
                     ],
@@ -755,114 +836,79 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                 ),
               ),
             ],
-          ),
-          const SizedBox(height: 16),
-          if (matchingBookmarks.isEmpty)
-            Center(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 32),
-                child: Column(
-                  children: [
-                    Icon(Icons.bookmark_border,
-                        size: 40, color: colors.textMuted),
-                    const SizedBox(height: 8),
-                    Text(
-                      'No bookmarks found with tag #$_selectedTagFilter',
-                      style: TextStyle(
-                        fontWeight: FontWeight.w600,
-                        fontSize: 14,
-                        color: colors.textSecondary,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            )
-          else
-            _buildBookmarkGrid(matchingBookmarks, keyPrefix: 'tag_bookmark'),
-        ] else ...[
-          const SizedBox(height: 24),
-          Center(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 16),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(Icons.touch_app_outlined,
-                      size: 16, color: colors.textMuted),
-                  const SizedBox(width: 6),
-                  Text(
-                    'Tap any tag above to view its bookmarks',
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                      color: colors.textSecondary,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ],
-    );
+          ],
+        ),
+      ),
+      if (_selectedTagFilter != null && matchingBookmarks.isNotEmpty)
+        _buildBookmarkSliverGrid(
+          matchingBookmarks,
+          keyPrefix: 'tag_bookmark',
+        ),
+    ];
   }
 
-  Widget _buildOverviewView(
+  List<Widget> _buildOverviewSlivers(
     List<Bookmark> allBookmarks,
     AppLocalizations l10n,
   ) {
     final colors = context.appColors;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
+    return [
+      SliverToBoxAdapter(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Horizontal Cards
+            if (allBookmarks.isNotEmpty)
+              SizedBox(
+                height: AppDimensions.gridBookmarkCardHeight,
+                child: ListView.builder(
+                  scrollDirection: Axis.horizontal,
+                  cacheExtent: 300.0,
+                  itemCount: allBookmarks.length > 10 ? 10 : allBookmarks.length,
+                  clipBehavior: Clip.none,
+                  itemBuilder: (context, index) {
+                    return _buildRecentCard(allBookmarks[index]);
+                  },
+                ),
+              ),
 
+            const SizedBox(height: 64),
 
-        // Horizontal Cards
-        if (allBookmarks.isNotEmpty)
-          SizedBox(
-            height: AppDimensions.gridBookmarkCardHeight,
-            child: ListView.builder(
-              scrollDirection: Axis.horizontal,
-              itemCount: allBookmarks.length > 10 ? 10 : allBookmarks.length,
-              clipBehavior: Clip.none,
-              itemBuilder: (context, index) {
-                return _buildRecentCard(allBookmarks[index]);
-              },
+            // Empty search state indicator
+            Center(
+              child: Icon(
+                Icons.search,
+                size: 64,
+                color: colors.textPrimary,
+              ),
             ),
-          ),
-
-        const SizedBox(height: 64),
-
-        // Empty search state indicator
-        Center(
-          child: Icon(
-            Icons.search,
-            size: 64,
-            color: colors.textPrimary,
-          ),
-        ),
-        const SizedBox(height: AppDimensions.paddingLg),
-        Center(
-          child: Text(
-            l10n.typeSomethingToSearch,
-            style: TextStyle(
-              color: colors.textSecondary,
-              fontSize: 16,
-              fontWeight: FontWeight.w600,
+            const SizedBox(height: AppDimensions.paddingLg),
+            Center(
+              child: Text(
+                l10n.typeSomethingToSearch,
+                style: TextStyle(
+                  color: colors.textSecondary,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
             ),
-          ),
+            const SizedBox(height: AppDimensions.paddingXxl),
+          ],
         ),
-        const SizedBox(height: AppDimensions.paddingXxl),
-      ],
-    );
+      ),
+    ];
   }
 
-  Widget _buildSearchResults(List<Bookmark> allBookmarks, double bottomInset) {
+  Widget _buildSearchResults(
+    List<Bookmark> allBookmarks,
+    String searchQuery,
+    double bottomInset,
+  ) {
     final colors = context.appColors;
-    final isTagSearch = _searchQuery.startsWith('#');
+    final isTagSearch = searchQuery.startsWith('#');
     final tagQuery = isTagSearch
-        ? _searchQuery.substring(1).trim().toLowerCase()
+        ? searchQuery.substring(1).trim().toLowerCase()
         : '';
 
     final results = allBookmarks.where((b) {
@@ -876,13 +922,13 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
         });
       }
 
-      final titleMatch = (b.title ?? '').toLowerCase().contains(_searchQuery);
-      final urlMatch = b.url.toLowerCase().contains(_searchQuery);
+      final titleMatch = (b.title ?? '').toLowerCase().contains(searchQuery);
+      final urlMatch = b.url.toLowerCase().contains(searchQuery);
       final tagMatch = b.tags.any((t) {
         final clean = t.startsWith('#')
             ? t.substring(1).trim().toLowerCase()
             : t.trim().toLowerCase();
-        return clean.contains(_searchQuery);
+        return clean.contains(searchQuery);
       });
       return titleMatch || urlMatch || tagMatch;
     }).toList();
@@ -917,6 +963,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
             .toInt();
 
         return GridView.builder(
+          cacheExtent: 500.0,
           clipBehavior: Clip.none,
           padding: EdgeInsets.fromLTRB(16, 16, 16, 16 + bottomInset),
           gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
@@ -951,15 +998,9 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     final bookmarksCount = allBookmarks.length;
     final bottomInset = MediaQuery.paddingOf(context).bottom;
 
-    // Count pinned bookmarks
-    final pinnedCount = allBookmarks.where((b) => b.isPinned).length;
-
-    // Count unique tags
-    final Set<String> uniqueTags = {};
-    for (var b in allBookmarks) {
-      uniqueTags.addAll(b.tags);
-    }
-    final tagsCount = uniqueTags.length;
+    _ensureStats(allBookmarks);
+    final pinnedCount = _pinnedCount;
+    final tagsCount = _sortedTagEntries.length;
 
     final colors = context.appColors;
     return Scaffold(
@@ -967,162 +1008,190 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
       body: SafeArea(
         bottom: false,
         child: Column(
-              children: [
-                // Pinned Header: Search Bar & Cancel Button + Library Stats (when not searching)
-                Container(
-                  color: colors.background,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: SizedBox(
-                                height: 50.4,
-                                child: GestureDetector(
-                                  behavior: HitTestBehavior.opaque,
-                                  onTap: () => _searchFocusNode.requestFocus(),
-                                  child: NeoBox(
-                                    padding: const EdgeInsets.only(
-                                      left: 10,
-                                      right: 8,
-                                    ),
-                                    color: colors.card,
-                                    borderRadius: 14.0,
-                                    borderWidth: 2.5,
-                                    shadowOffset: 2.0,
-                                    child: Row(
-                                      crossAxisAlignment: CrossAxisAlignment.center,
-                                      children: [
-                                        Icon(
-                                          Icons.search,
-                                          color: colors.textPrimary,
-                                          size: 21,
-                                        ),
-                                        const SizedBox(width: 7),
-                                        Expanded(
-                                          child: TextField(
-                                            controller: _searchController,
-                                            focusNode: _searchFocusNode,
-                                            textAlignVertical: TextAlignVertical.center,
-                                            decoration: InputDecoration(
-                                              isDense: true,
-                                              border: InputBorder.none,
-                                              contentPadding: EdgeInsets.zero,
-                                              hintText: l10n.findCollectionsOrSavesHint,
-                                              hintStyle: GoogleFonts.gabarito(
-                                                fontSize: 13.5,
-                                                fontWeight: FontWeight.w400,
-                                                color: colors.textMuted,
-                                              ),
-                                            ),
-                                            style: GoogleFonts.gabarito(
-                                              fontSize: 14.5,
-                                              fontWeight: FontWeight.w600,
-                                              color: colors.textPrimary,
-                                            ),
-                                          ),
-                                        ),
-                                        if (_searchController.text.isNotEmpty)
-                                          GestureDetector(
-                                            behavior: HitTestBehavior.opaque,
-                                            onTap: () {
-                                              _searchController.clear();
-                                              setState(() {
-                                                _searchQuery = '';
-                                              });
-                                            },
-                                            child: Padding(
-                                              padding: const EdgeInsets.symmetric(horizontal: 4.0),
-                                              child: Icon(Icons.close,
-                                                  color: colors.textPrimary, size: 20),
-                                            ),
-                                          ),
-                                      ],
+          children: [
+            // Pinned Search Input Row
+            Container(
+              color: colors.background,
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: SizedBox(
+                      height: 50.4,
+                      child: GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: () => _searchFocusNode.requestFocus(),
+                        child: NeoBox(
+                          padding: const EdgeInsets.only(
+                            left: 10,
+                            right: 8,
+                          ),
+                          color: colors.card,
+                          borderRadius: 14.0,
+                          borderWidth: 2.5,
+                          shadowOffset: 2.0,
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.center,
+                            children: [
+                              Icon(
+                                Icons.search,
+                                color: colors.textPrimary,
+                                size: 21,
+                              ),
+                              const SizedBox(width: 7),
+                              Expanded(
+                                child: TextField(
+                                  controller: _searchController,
+                                  focusNode: _searchFocusNode,
+                                  textAlignVertical: TextAlignVertical.center,
+                                  decoration: InputDecoration(
+                                    isDense: true,
+                                    border: InputBorder.none,
+                                    contentPadding: EdgeInsets.zero,
+                                    hintText: l10n.findCollectionsOrSavesHint,
+                                    hintStyle: TextStyle(
+                                      fontFamily: 'Gabarito',
+                                      fontSize: 13.5,
+                                      fontWeight: FontWeight.w400,
+                                      color: colors.textMuted,
                                     ),
                                   ),
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: AppDimensions.paddingMd),
-                            SizedBox(
-                              height: 50.4,
-                              child: NeoButton(
-                                onPressed: () => context.pop(),
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 14,
-                                  vertical: 0,
-                                ),
-                                color: colors.card,
-                                borderWidth: 2.5,
-                                borderRadius: 14.0,
-                                shadowOffset: 2.0,
-                                child: Text(
-                                  l10n.cancel,
-                                  style: GoogleFonts.gabarito(
-                                    fontSize: 15,
-                                    fontWeight: FontWeight.w800,
+                                  style: TextStyle(
+                                    fontFamily: 'Gabarito',
+                                    fontSize: 14.5,
+                                    fontWeight: FontWeight.w600,
                                     color: colors.textPrimary,
                                   ),
                                 ),
                               ),
+                              ValueListenableBuilder<TextEditingValue>(
+                                valueListenable: _searchController,
+                                builder: (context, value, _) {
+                                  if (value.text.isEmpty) {
+                                    return const SizedBox.shrink();
+                                  }
+                                  return GestureDetector(
+                                    behavior: HitTestBehavior.opaque,
+                                    onTap: () {
+                                      _searchController.clear();
+                                    },
+                                    child: Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 4.0),
+                                      child: Icon(Icons.close,
+                                          color: colors.textPrimary, size: 20),
+                                    ),
+                                  );
+                                },
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: AppDimensions.paddingMd),
+                  SizedBox(
+                    height: 50.4,
+                    child: NeoButton(
+                      onPressed: () => context.pop(),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 0,
+                      ),
+                      color: colors.card,
+                      borderWidth: 2.5,
+                      borderRadius: 14.0,
+                      shadowOffset: 2.0,
+                      child: Text(
+                        l10n.cancel,
+                        style: TextStyle(
+                          fontFamily: 'Gabarito',
+                          fontSize: 15,
+                          fontWeight: FontWeight.w800,
+                          color: colors.textPrimary,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+
+            // Scoped Stats + Virtualized Body (only this subtree updates on search input)
+            Expanded(
+              child: ValueListenableBuilder<String>(
+                valueListenable: _searchQueryNotifier,
+                builder: (context, searchQuery, _) {
+                  if (searchQuery.isNotEmpty) {
+                    return _buildSearchResults(
+                      allBookmarks,
+                      searchQuery,
+                      bottomInset,
+                    );
+                  }
+
+                  final List<Widget> tabSlivers;
+                  if (_selectedTab == LibraryTab.tags) {
+                    tabSlivers = _buildTagsSlivers(allBookmarks);
+                  } else if (_selectedTab == LibraryTab.collections) {
+                    tabSlivers = _buildCollectionsSlivers(collections, l10n);
+                  } else if (_selectedTab == LibraryTab.saves) {
+                    tabSlivers = _buildSavesSlivers(allBookmarks);
+                  } else if (_selectedTab == LibraryTab.pinned) {
+                    tabSlivers = _buildPinnedSlivers();
+                  } else {
+                    tabSlivers = _buildOverviewSlivers(allBookmarks, l10n);
+                  }
+
+                  return Column(
+                    children: [
+                      Container(
+                        color: colors.background,
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+                              child: _buildLibraryStats(
+                                collectionsCount,
+                                bookmarksCount,
+                                pinnedCount,
+                                tagsCount,
+                              ),
+                            ),
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+                              child:
+                                  _buildActiveSectionHeader(l10n, allBookmarks),
                             ),
                           ],
                         ),
                       ),
-                      if (_searchQuery.isEmpty) ...[
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
-                          child: _buildLibraryStats(
-                            collectionsCount,
-                            bookmarksCount,
-                            pinnedCount,
-                            tagsCount,
-                          ),
-                        ),
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
-                          child: _buildActiveSectionHeader(l10n, allBookmarks),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-
-                // Scrollable Body
-                Expanded(
-                  child: _searchQuery.isNotEmpty
-                      ? _buildSearchResults(allBookmarks, bottomInset)
-                      : ListView(
+                      Expanded(
+                        child: CustomScrollView(
+                          cacheExtent: 500.0,
                           clipBehavior: Clip.hardEdge,
-                          padding: EdgeInsets.fromLTRB(
-                            16,
-                            0,
-                            16,
-                            24 + bottomInset,
-                          ),
-                          children: [
-                            if (_selectedTab == LibraryTab.tags)
-                              _buildTagsView(allBookmarks)
-                            else if (_selectedTab == LibraryTab.collections)
-                              _buildCollectionsView(
-                                collections,
-                                allBookmarks,
-                                l10n,
-                              )
-                            else if (_selectedTab == LibraryTab.saves)
-                              _buildSavesView(allBookmarks, l10n)
-                            else if (_selectedTab == LibraryTab.pinned)
-                              _buildPinnedView(allBookmarks, l10n)
-                            else
-                              _buildOverviewView(allBookmarks, l10n),
+                          slivers: [
+                            SliverPadding(
+                              padding: EdgeInsets.fromLTRB(
+                                16,
+                                0,
+                                16,
+                                24 + bottomInset,
+                              ),
+                              sliver: SliverMainAxisGroup(slivers: tabSlivers),
+                            ),
                           ],
                         ),
-                ),
-              ],
+                      ),
+                    ],
+                  );
+                },
+              ),
             ),
+          ],
+        ),
       ),
     );
   }
