@@ -148,80 +148,88 @@ class FolderBox extends StatelessWidget {
       ],
     );
 
-    return NeoPressable(
-      onTap: isInteractive ? onTap : null,
-      onLongPressStart: isInteractive ? onLongPressStart : null,
-      onLongPressMoveUpdate: isInteractive ? onLongPressMoveUpdate : null,
-      onLongPressEnd: isInteractive ? onLongPressEnd : null,
-      onLongPressCancel: isInteractive ? onLongPressCancel : null,
-      shadowOffset: shadowOffset,
-      scaleSquash: 0.025,
-      enableFeedback: enableFeedback,
-      child: bodyContent,
-      childBuilder: (context, t, currentShadow, child) {
-        final shadow = BoxShadow(
-          color: colors.shadow,
-          offset: Offset(currentShadow, currentShadow),
-        );
+    Widget buildPressable(double? tabWidth) {
+      return NeoPressable(
+        onTap: isInteractive ? onTap : null,
+        onLongPressStart: isInteractive ? onLongPressStart : null,
+        onLongPressMoveUpdate: isInteractive ? onLongPressMoveUpdate : null,
+        onLongPressEnd: isInteractive ? onLongPressEnd : null,
+        onLongPressCancel: isInteractive ? onLongPressCancel : null,
+        shadowOffset: shadowOffset,
+        scaleSquash: 0.025,
+        enableFeedback: enableFeedback,
+        child: bodyContent,
+        childBuilder: (context, t, currentShadow, child) {
+          final shadow = BoxShadow(
+            color: colors.shadow,
+            offset: Offset(currentShadow, currentShadow),
+          );
 
-        final body = Container(
-          key: bodyKey,
-          padding: const EdgeInsets.all(AppDimensions.paddingLg),
-          decoration: BoxDecoration(
-            color: colors.card,
-            borderRadius: BorderRadius.circular(AppDimensions.radiusLg),
-            border: Border.all(
-              color: colors.border,
-              width: AppDimensions.borderWidthMd,
+          final body = Container(
+            key: bodyKey,
+            padding: const EdgeInsets.all(AppDimensions.paddingLg),
+            decoration: BoxDecoration(
+              color: colors.card,
+              borderRadius: BorderRadius.circular(AppDimensions.radiusLg),
+              border: Border.all(
+                color: colors.border,
+                width: AppDimensions.borderWidthMd,
+              ),
+              boxShadow: [shadow],
             ),
-            boxShadow: [shadow],
-          ),
-          child: child,
-        );
+            child: child,
+          );
 
-        if (!showTab) return body;
+          if (tabWidth == null) return body;
 
-        return LayoutBuilder(
-          builder: (context, constraints) {
-            final cardWidth = constraints.maxWidth.isFinite
-                ? constraints.maxWidth
-                : (MediaQuery.sizeOf(context).width * 0.45);
-            final tabWidth = (cardWidth * 0.46).clamp(68.0, 100.0);
-            const tabHeight = 32.0;
+          const tabHeight = 32.0;
 
-            return Stack(
-              clipBehavior: Clip.none,
-              children: [
-                // The Tab
-                Positioned(
-                  top: 0,
-                  left: 0,
-                  child: Container(
-                    width: tabWidth,
-                    height: tabHeight,
-                    decoration: BoxDecoration(
-                      color: folderColor,
-                      borderRadius: const BorderRadius.only(
-                        topLeft: Radius.circular(AppDimensions.radiusLg),
-                        topRight: Radius.circular(AppDimensions.radiusLg),
-                      ),
-                      border: Border.all(
-                        color: colors.border,
-                        width: AppDimensions.borderWidthMd,
-                      ),
-                      boxShadow: [shadow],
+          return Stack(
+            clipBehavior: Clip.none,
+            children: [
+              // The Tab
+              Positioned(
+                top: 0,
+                left: 0,
+                child: Container(
+                  width: tabWidth,
+                  height: tabHeight,
+                  decoration: BoxDecoration(
+                    color: folderColor,
+                    borderRadius: const BorderRadius.only(
+                      topLeft: Radius.circular(AppDimensions.radiusLg),
+                      topRight: Radius.circular(AppDimensions.radiusLg),
                     ),
+                    border: Border.all(
+                      color: colors.border,
+                      width: AppDimensions.borderWidthMd,
+                    ),
+                    boxShadow: [shadow],
                   ),
                 ),
-                // The Main Body
-                Padding(
-                  padding: const EdgeInsets.only(top: 15.0),
-                  child: body,
-                ),
-              ],
-            );
-          },
-        );
+              ),
+              // The Main Body
+              Padding(
+                padding: const EdgeInsets.only(top: 15.0),
+                child: body,
+              ),
+            ],
+          );
+        },
+      );
+    }
+
+    if (!showTab) {
+      return buildPressable(null);
+    }
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final cardWidth = constraints.maxWidth.isFinite
+            ? constraints.maxWidth
+            : (MediaQuery.sizeOf(context).width * 0.45);
+        final tabWidth = (cardWidth * 0.46).clamp(68.0, 100.0);
+        return buildPressable(tabWidth);
       },
     );
   }

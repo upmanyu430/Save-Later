@@ -890,24 +890,25 @@ class _BookmarkDetailScreenState extends ConsumerState<BookmarkDetailScreen> {
           // 3. Top Floating App Bar
           Positioned(
             top: 0, left: 0, right: 0,
-            child: ValueListenableBuilder<bool>(
-              valueListenable: _topBarVisibleNotifier,
-              builder: (context, isTopBarVisible, child) {
-                return AnimatedSlide(
-                  duration: const Duration(milliseconds: 250),
-                  curve: Curves.easeInOut,
-                  offset: isTopBarVisible ? Offset.zero : const Offset(0, -1.3),
-                  child: AnimatedOpacity(
-                    duration: const Duration(milliseconds: 200),
-                    opacity: isTopBarVisible ? 1.0 : 0.0,
-                    child: IgnorePointer(
-                      ignoring: !isTopBarVisible,
-                      child: child,
+            child: RepaintBoundary(
+              child: ValueListenableBuilder<bool>(
+                valueListenable: _topBarVisibleNotifier,
+                builder: (context, isTopBarVisible, child) {
+                  return AnimatedSlide(
+                    duration: const Duration(milliseconds: 250),
+                    curve: Curves.easeInOut,
+                    offset: isTopBarVisible ? Offset.zero : const Offset(0, -1.3),
+                    child: AnimatedOpacity(
+                      duration: const Duration(milliseconds: 200),
+                      opacity: isTopBarVisible ? 1.0 : 0.0,
+                      child: IgnorePointer(
+                        ignoring: !isTopBarVisible,
+                        child: child,
+                      ),
                     ),
-                  ),
-                );
-              },
-              child: SafeArea(
+                  );
+                },
+                child: SafeArea(
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
                   child: Row(
@@ -950,6 +951,7 @@ class _BookmarkDetailScreenState extends ConsumerState<BookmarkDetailScreen> {
                   ),
                 ),
               ),
+            ),
             ),
           ),
 
@@ -1333,76 +1335,86 @@ class _ActionStripButtonState extends State<ActionStripButton> with SingleTicker
                 });
               }
             },
-            child: AnimatedBuilder(
-              animation: _animation,
-              builder: (context, child) {
-                final t = _animation.value;
-                final backgroundColor = Color.lerp(colors.card, widget.color, t)!;
-                final fgColor = Color.lerp(idleFgColor, activeFgColor, t)!;
-                final scale = 1.0 - (t * 0.04);
-                final offsetX = t * 1.5;
-                final offsetY = t * 3.0;
-                final topRecess = t * 3.0;
-                final leftRecess = t * 2.0;
+            child: RepaintBoundary(
+              child: AnimatedBuilder(
+                animation: _animation,
+                builder: (context, child) {
+                  final t = _animation.value;
+                  final backgroundColor = Color.lerp(colors.card, widget.color, t)!;
+                  final fgColor = Color.lerp(idleFgColor, activeFgColor, t)!;
+                  final scale = 1.0 - (t * 0.04);
+                  final offsetX = t * 1.5;
+                  final offsetY = t * 3.0;
 
-                return Container(
-                  color: backgroundColor,
-                  child: Stack(
-                    alignment: Alignment.center,
-                    children: [
-                      // Top recess shadow simulating mechanical button depression
-                      if (topRecess > 0)
-                        Positioned(
-                          top: 0,
-                          left: 0,
-                          right: 0,
-                          height: topRecess,
-                          child: ColoredBox(color: colors.border),
-                        ),
-                      // Left recess shadow simulating mechanical button depression
-                      if (leftRecess > 0)
-                        Positioned(
-                          top: 0,
-                          left: 0,
-                          bottom: 0,
-                          width: leftRecess,
-                          child: ColoredBox(color: colors.border),
-                        ),
-                      // Button contents (Icon and Label)
-                      Center(
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 2),
-                          child: Transform.translate(
-                            offset: Offset(offsetX, offsetY),
+                  return Container(
+                    color: backgroundColor,
+                    child: Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        // Top recess shadow simulating mechanical button depression
+                        // Uses Transform.scale on a fixed 3dp bar instead of animating Positioned.height.
+                        if (t > 0)
+                          Positioned(
+                            top: 0,
+                            left: 0,
+                            right: 0,
+                            height: 3.0,
                             child: Transform.scale(
-                              scale: scale,
-                              child: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  Icon(widget.icon, color: fgColor, size: 22),
-                                  const SizedBox(height: 5),
-                                  Text(
-                                    widget.label,
-                                    style: TextStyle(
-                                      fontFamily: 'Gabarito',
-                                      color: fgColor,
-                                      fontWeight: FontWeight.bold,
-                                      fontSize: 11.5,
+                              scaleY: t,
+                              alignment: Alignment.topCenter,
+                              child: ColoredBox(color: colors.border),
+                            ),
+                          ),
+                        // Left recess shadow simulating mechanical button depression
+                        // Uses Transform.scale on a fixed 2dp bar instead of animating Positioned.width.
+                        if (t > 0)
+                          Positioned(
+                            top: 0,
+                            left: 0,
+                            bottom: 0,
+                            width: 2.0,
+                            child: Transform.scale(
+                              scaleX: t,
+                              alignment: Alignment.centerLeft,
+                              child: ColoredBox(color: colors.border),
+                            ),
+                          ),
+                        // Button contents (Icon and Label)
+                        Center(
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 2),
+                            child: Transform.translate(
+                              offset: Offset(offsetX, offsetY),
+                              child: Transform.scale(
+                                scale: scale,
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Icon(widget.icon, color: fgColor, size: 22),
+                                    const SizedBox(height: 5),
+                                    Text(
+                                      widget.label,
+                                      style: TextStyle(
+                                        fontFamily: 'Gabarito',
+                                        color: fgColor,
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 11.5,
+                                      ),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
                                     ),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                ],
+                                  ],
+                                ),
                               ),
                             ),
                           ),
                         ),
-                      ),
-                    ],
-                  ),
-                );
-              },
+                      ],
+                    ),
+                  );
+                },
+              ),
             ),
           ),
         ),
@@ -1540,73 +1552,76 @@ class _OpenLinkButtonState extends State<_OpenLinkButton> with SingleTickerProvi
               });
             }
           },
-          child: AnimatedBuilder(
-            animation: _animation,
-            builder: (context, child) {
-              final t = _animation.value;
-              const shadowOffset = 2.0;
-              final currentOffset = t * shadowOffset;
-              final currentShadow = (1.0 - t).clamp(0.0, 1.0) * shadowOffset;
-              final scale = 1.0 - (t * 0.02);
-
-              return Transform.translate(
-                offset: Offset(currentOffset, currentOffset),
-                child: Transform.scale(
-                  scale: scale,
-                  child: NeoBox(
-                    color: const Color(0xFFFFD166), // Yellow
-                    shadowColor: colors.shadow,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppDimensions.paddingLg,
-                      vertical: 6.8,
-                    ),
-                    borderRadius: AppDimensions.radiusXl,
-                    shadowOffset: currentShadow,
-                    child: Row(
+          child: RepaintBoundary(
+            child: AnimatedBuilder(
+              animation: _animation,
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                l10n.openLink,
-                                style: TextStyle(
-                                  fontSize: 16.0,
-                                  fontWeight: FontWeight.w800,
-                                  color: colors.onAccent,
-                                ),
-                              ),
-                              Text(
-                                displayUrl,
-                                style: TextStyle(
-                                  fontSize: 12.0,
-                                  fontWeight: FontWeight.w600,
-                                  color: colors.onAccent,
-                                ),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ],
+                        Text(
+                          l10n.openLink,
+                          style: TextStyle(
+                            fontSize: 16.0,
+                            fontWeight: FontWeight.w800,
+                            color: colors.onAccent,
                           ),
                         ),
-                        Container(
-                          padding: const EdgeInsets.all(5.0),
-                          decoration: BoxDecoration(
+                        Text(
+                          displayUrl,
+                          style: TextStyle(
+                            fontSize: 12.0,
+                            fontWeight: FontWeight.w600,
                             color: colors.onAccent,
-                            shape: BoxShape.circle,
                           ),
-                          child: const Icon(
-                            Icons.arrow_outward,
-                            color: Colors.white,
-                            size: 19.0,
-                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                         ),
                       ],
                     ),
                   ),
-                ),
-              );
-            },
+                  Container(
+                    padding: const EdgeInsets.all(5.0),
+                    decoration: BoxDecoration(
+                      color: colors.onAccent,
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(
+                      Icons.arrow_outward,
+                      color: Colors.white,
+                      size: 19.0,
+                    ),
+                  ),
+                ],
+              ),
+              builder: (context, child) {
+                final t = _animation.value;
+                const shadowOffset = 2.0;
+                final currentOffset = t * shadowOffset;
+                final currentShadow = (1.0 - t).clamp(0.0, 1.0) * shadowOffset;
+                final scale = 1.0 - (t * 0.02);
+
+                return Transform.translate(
+                  offset: Offset(currentOffset, currentOffset),
+                  child: Transform.scale(
+                    scale: scale,
+                    child: NeoBox(
+                      color: const Color(0xFFFFD166), // Yellow
+                      shadowColor: colors.shadow,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppDimensions.paddingLg,
+                        vertical: 6.8,
+                      ),
+                      borderRadius: AppDimensions.radiusXl,
+                      shadowOffset: currentShadow,
+                      child: child!,
+                    ),
+                  ),
+                );
+              },
+            ),
           ),
         ),
       ),
@@ -2077,7 +2092,11 @@ class _TagAddButton extends StatelessWidget {
           onTap: onPressed,
           shadowOffset: 2.0,
           scaleSquash: 0.04,
-          builder: (context, t, shadowOffset) {
+          child: Text(
+            label,
+            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: colors.onAccent),
+          ),
+          childBuilder: (context, t, shadowOffset, child) {
             return Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
               decoration: BoxDecoration(
@@ -2093,10 +2112,7 @@ class _TagAddButton extends StatelessWidget {
                   ),
                 ],
               ),
-              child: Text(
-                label,
-                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: colors.onAccent),
-              ),
+              child: child,
             );
           },
         ),

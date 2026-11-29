@@ -93,6 +93,10 @@ class _AppLaunchOverlayState extends State<AppLaunchOverlay>
   );
 
   AnimationController? _controller;
+  Animation<double>? _backdropOpacity;
+  Animation<double>? _wordmarkOpacity;
+  CurvedAnimation? _backdropCurved;
+  CurvedAnimation? _wordmarkCurved;
   late final ValueNotifier<double> _childScale;
 
   bool _isOverlayMounted = true;
@@ -115,6 +119,16 @@ class _AppLaunchOverlayState extends State<AppLaunchOverlay>
       )
         ..addListener(_handleTick)
         ..addStatusListener(_handleStatusChanged);
+      _backdropCurved = CurvedAnimation(
+        parent: _controller!,
+        curve: const Interval(_curtainStart, 1.0, curve: Curves.easeInOutCubic),
+      );
+      _backdropOpacity = Tween<double>(begin: 1.0, end: 0.0).animate(_backdropCurved!);
+      _wordmarkCurved = CurvedAnimation(
+        parent: _controller!,
+        curve: const Interval(_dipEnd, _popEnd, curve: Curves.easeOut),
+      );
+      _wordmarkOpacity = _wordmarkCurved;
     }
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -197,6 +211,12 @@ class _AppLaunchOverlayState extends State<AppLaunchOverlay>
     final controller = _controller;
     if (controller != null) {
       _controller = null;
+      _backdropCurved?.dispose();
+      _backdropCurved = null;
+      _wordmarkCurved?.dispose();
+      _wordmarkCurved = null;
+      _backdropOpacity = null;
+      _wordmarkOpacity = null;
       controller.removeListener(_handleTick);
       controller.removeStatusListener(_handleStatusChanged);
       controller.dispose();
@@ -239,13 +259,6 @@ class _AppLaunchOverlayState extends State<AppLaunchOverlay>
     return Curves.easeOutBack.transform(p);
   }
 
-  double _computeBackdropOpacity(double t) {
-    if (t <= _curtainStart) return 1.0;
-    final p = ((t - _curtainStart) / (1.0 - _curtainStart)).clamp(0.0, 1.0);
-    final eased = Curves.easeInOutCubic.transform(p);
-    return (1.0 - eased).clamp(0.0, 1.0);
-  }
-
   @override
   Widget build(BuildContext context) {
     final controller = _controller;
@@ -272,23 +285,47 @@ class _AppLaunchOverlayState extends State<AppLaunchOverlay>
         ),
         if (_isOverlayMounted && controller != null)
           RepaintBoundary(
-            child: AnimatedBuilder(
-              animation: controller,
-              builder: (context, child) {
-                final t = controller.value;
-                final backdropOpacity = _computeBackdropOpacity(t);
-                final emblemScale = _computeEmblemScale(t);
-                final showHardShadow = t >= _dipEnd;
-                final wordmarkProgress = _computeWordmarkProgress(t);
-                final wordmarkOpacity = wordmarkProgress.clamp(0.0, 1.0);
-                final wordmarkOffsetY = 10.0 * (1.0 - wordmarkProgress);
+            child: FadeTransition(
+              opacity: _backdropOpacity!,
+              child: ColoredBox(
+                color: colors.background,
+                child: AnimatedBuilder(
+                  animation: controller,
+                  child: Image.asset(
+                    'assets/images/splash_emblem.png',
+                    width: AppLaunchOverlay.emblemSize,
+                    height: AppLaunchOverlay.emblemSize,
+                    fit: BoxFit.contain,
+                    filterQuality: FilterQuality.high,
+                    errorBuilder: (_, __, ___) => Container(
+                      width: AppLaunchOverlay.emblemSize * 0.92,
+                      height: AppLaunchOverlay.emblemSize * 0.92,
+                      decoration: BoxDecoration(
+                        color: AppTheme.accent,
+                        borderRadius: BorderRadius.circular(
+                          AppLaunchOverlay.emblemSize * 0.22,
+                        ),
+                        border: Border.all(
+                          color: colors.border,
+                          width: 4.5,
+                        ),
+                      ),
+                      child: const Icon(
+                        Icons.bookmark_rounded,
+                        size: 56,
+                        color: AppTheme.primary,
+                      ),
+                    ),
+                  ),
+                  builder: (context, emblemImage) {
+                    final t = controller.value;
+                    final emblemScale = _computeEmblemScale(t);
+                    final showHardShadow = t >= _dipEnd;
+                    final wordmarkProgress = _computeWordmarkProgress(t);
+                    final wordmarkOffsetY = 10.0 * (1.0 - wordmarkProgress);
 
-                return IgnorePointer(
-                  ignoring: t >= _curtainStart,
-                  child: Opacity(
-                    opacity: backdropOpacity,
-                    child: ColoredBox(
-                      color: colors.background,
+                    return IgnorePointer(
+                      ignoring: t >= _curtainStart,
                       child: Center(
                         child: SizedBox(
                           width: AppLaunchOverlay.emblemSize,
@@ -307,8 +344,11 @@ class _AppLaunchOverlayState extends State<AppLaunchOverlay>
                                     // Stage 2: #1C1C1C hard drop shadow (Offset(4, 4))
                                     Transform.translate(
                                       offset: const Offset(4.0, 4.0),
-                                      child: Opacity(
-                                        opacity: showHardShadow ? 1.0 : 0.0,
+                                      child: Visibility(
+                                        visible: showHardShadow,
+                                        maintainSize: true,
+                                        maintainAnimation: true,
+                                        maintainState: true,
                                         child: Container(
                                           width: AppLaunchOverlay.emblemSize * 0.92,
                                           height: AppLaunchOverlay.emblemSize * 0.92,
@@ -321,32 +361,7 @@ class _AppLaunchOverlayState extends State<AppLaunchOverlay>
                                         ),
                                       ),
                                     ),
-                                    Image.asset(
-                                      'assets/images/splash_emblem.png',
-                                      width: AppLaunchOverlay.emblemSize,
-                                      height: AppLaunchOverlay.emblemSize,
-                                      fit: BoxFit.contain,
-                                      filterQuality: FilterQuality.high,
-                                      errorBuilder: (_, __, ___) => Container(
-                                        width: AppLaunchOverlay.emblemSize * 0.92,
-                                        height: AppLaunchOverlay.emblemSize * 0.92,
-                                        decoration: BoxDecoration(
-                                          color: AppTheme.accent,
-                                          borderRadius: BorderRadius.circular(
-                                            AppLaunchOverlay.emblemSize * 0.22,
-                                          ),
-                                          border: Border.all(
-                                            color: colors.border,
-                                            width: 4.5,
-                                          ),
-                                        ),
-                                        child: const Icon(
-                                          Icons.bookmark_rounded,
-                                          size: 56,
-                                          color: AppTheme.primary,
-                                        ),
-                                      ),
-                                    ),
+                                    emblemImage!,
                                   ],
                                 ),
                               ),
@@ -357,8 +372,8 @@ class _AppLaunchOverlayState extends State<AppLaunchOverlay>
                                 left: -100.0,
                                 right: -100.0,
                                 child: Center(
-                                  child: Opacity(
-                                    opacity: wordmarkOpacity,
+                                  child: FadeTransition(
+                                    opacity: _wordmarkOpacity!,
                                     child: Transform.translate(
                                       offset: Offset(0.0, wordmarkOffsetY),
                                       child: Text(
@@ -376,10 +391,10 @@ class _AppLaunchOverlayState extends State<AppLaunchOverlay>
                           ),
                         ),
                       ),
-                    ),
-                  ),
-                );
-              },
+                    );
+                  },
+                ),
+              ),
             ),
           ),
       ],

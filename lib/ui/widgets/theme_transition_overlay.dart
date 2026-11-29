@@ -31,7 +31,8 @@ class ThemeTransitionScopeState extends State<ThemeTransitionScope>
 
   final GlobalKey _boundaryKey = GlobalKey();
   late final AnimationController _controller;
-  late final Animation<double> _animation;
+  late final CurvedAnimation _animation;
+  late final Animation<double> _reverseFadeAnimation;
 
   ui.Image? _overlayImage;
   Offset? _revealOrigin;
@@ -47,6 +48,7 @@ class ThemeTransitionScopeState extends State<ThemeTransitionScope>
       parent: _controller,
       curve: _revealCurve,
     );
+    _reverseFadeAnimation = Tween<double>(begin: 1.0, end: 0.0).animate(_animation);
     _controller.addStatusListener((status) {
       if (status == AnimationStatus.completed ||
           status == AnimationStatus.dismissed) {
@@ -60,6 +62,7 @@ class ThemeTransitionScopeState extends State<ThemeTransitionScope>
     final image = _overlayImage;
     _overlayImage = null;
     image?.dispose();
+    _animation.dispose();
     _controller.dispose();
     super.dispose();
   }
@@ -114,7 +117,7 @@ class ThemeTransitionScopeState extends State<ThemeTransitionScope>
     ui.Image? snapshot;
     try {
       final dpr = MediaQuery.maybeOf(context)?.devicePixelRatio ?? 1.0;
-      snapshot = boundary.toImageSync(pixelRatio: dpr);
+      snapshot = boundary.toImageSync(pixelRatio: math.min(dpr, 2.0));
     } catch (_) {
       applyTheme();
       return;
@@ -146,31 +149,34 @@ class ThemeTransitionScopeState extends State<ThemeTransitionScope>
           widget.child,
           if (overlayImage != null)
             Positioned.fill(
-              child: IgnorePointer(
-                child: AnimatedBuilder(
-                  animation: _animation,
-                  builder: (context, child) {
-                    final t = _animation.value;
-                    final origin = _revealOrigin;
-                    if (origin == null) {
-                      return Opacity(
-                        opacity: (1.0 - t).clamp(0.0, 1.0),
-                        child: child,
-                      );
-                    }
-                    return ClipPath(
-                      clipper: _InvertedCircularRevealClipper(
-                        center: origin,
-                        progress: t,
-                      ),
-                      child: child,
-                    );
-                  },
-                  child: RawImage(
-                    image: overlayImage,
-                    fit: BoxFit.fill,
-                    filterQuality: FilterQuality.low,
-                  ),
+              child: RepaintBoundary(
+                child: IgnorePointer(
+                  child: _revealOrigin == null
+                      ? FadeTransition(
+                          opacity: _reverseFadeAnimation,
+                          child: RawImage(
+                            image: overlayImage,
+                            fit: BoxFit.fill,
+                            filterQuality: FilterQuality.low,
+                          ),
+                        )
+                      : AnimatedBuilder(
+                          animation: _animation,
+                          builder: (context, child) {
+                            return ClipPath(
+                              clipper: _InvertedCircularRevealClipper(
+                                center: _revealOrigin!,
+                                progress: _animation.value,
+                              ),
+                              child: child,
+                            );
+                          },
+                          child: RawImage(
+                            image: overlayImage,
+                            fit: BoxFit.fill,
+                            filterQuality: FilterQuality.low,
+                          ),
+                        ),
                 ),
               ),
             ),
