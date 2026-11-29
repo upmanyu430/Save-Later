@@ -94,7 +94,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     if (result != null && mounted) {
       await SaveSuccessModal.show(
         context: context,
-        targetHeight: result.modalHeight,
       );
 
       if (mounted) {

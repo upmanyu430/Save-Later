@@ -1,7 +1,5 @@
 import 'dart:async';
-import 'dart:math' as math;
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_gen/gen_l10n/app_localizations.dart';
 import '../../models/collection.dart';
@@ -625,114 +623,96 @@ class _SaveSuccessModalState extends State<SaveSuccessModal> {
   Widget build(BuildContext context) {
     final colors = context.appColors;
     final bottomPadding = MediaQuery.paddingOf(context).bottom;
-    final view = View.maybeOf(context);
-    final windowPaddingTop = view != null
-        ? MediaQueryData.fromView(view).padding.top
-        : 0.0;
-    final mediaPaddingTop = MediaQuery.paddingOf(context).top;
-    final statusBarHeight =
-        windowPaddingTop > 0 ? windowPaddingTop : mediaPaddingTop;
-    final topClearance = statusBarHeight + 16.0;
-    final screenHeight = MediaQuery.sizeOf(context).height;
-    final maxAllowedHeight = math.max(0.0, screenHeight - topClearance);
-    final desiredHeight = math.max(
-      270.0 + bottomPadding,
-      widget.targetHeight ?? (screenHeight * 0.55),
-    );
-    final effectiveHeight = math.min(desiredHeight, maxAllowedHeight);
 
     return AppModalKeyboardLift(
-      maxHeight: effectiveHeight,
+      maxWidth: AppDimensions.maxModalWidth,
       onOutsideTap: () {
         _dismissTimer?.cancel();
         dismissAppModalSheet(context);
       },
       child: Container(
-        height: effectiveHeight,
+        width: double.infinity,
         clipBehavior: Clip.antiAlias,
         decoration: BoxDecoration(
           color: colors.card,
           borderRadius: BorderRadius.circular(55),
           border: Border.all(color: colors.border, width: 2.5),
         ),
-        child: Padding(
-          padding: EdgeInsets.fromLTRB(
-            24.0,
-            14.0,
-            24.0,
-            24.0 + bottomPadding,
-          ),
-          child: SingleChildScrollView(
-            physics: const ClampingScrollPhysics(),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                // Top Drag Handle
-                Center(
-                  child: Container(
-                    width: 48,
-                    height: 4,
-                    margin: const EdgeInsets.only(bottom: 16),
-                    decoration: BoxDecoration(
-                      color: colors.border,
-                      borderRadius: BorderRadius.circular(2),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 16),
-
-                // Green Circle Check Badge
-                Container(
-                  width: 94,
-                  height: 94,
+        padding: EdgeInsets.fromLTRB(
+          24.0,
+          14.0,
+          24.0,
+          26.0 + bottomPadding,
+        ),
+        child: SingleChildScrollView(
+          physics: const ClampingScrollPhysics(),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              // Top Drag Handle
+              Center(
+                child: Container(
+                  width: 48,
+                  height: 4,
                   decoration: BoxDecoration(
-                    color: const Color(0xFF00D287),
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                      color: colors.onAccent,
-                      width: 2.8,
+                    color: colors.border,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 22),
+
+              // Centered Green Circle Check Badge
+              Container(
+                width: 84,
+                height: 84,
+                decoration: BoxDecoration(
+                  color: const Color(0xFF00D287),
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: colors.onAccent,
+                    width: 2.8,
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: colors.shadow,
+                      offset: const Offset(3.0, 3.0),
+                      blurRadius: 0,
+                      spreadRadius: 0,
                     ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: colors.shadow,
-                        offset: const Offset(3.0, 3.0),
-                        blurRadius: 0,
-                        spreadRadius: 0,
-                      ),
-                    ],
-                  ),
-                  child: const Icon(
-                    Icons.check,
-                    color: Colors.white,
-                    size: 50,
-                  ),
+                  ],
                 ),
-                const SizedBox(height: 24),
+                child: const Icon(
+                  Icons.check,
+                  color: Colors.white,
+                  size: 44,
+                ),
+              ),
+              const SizedBox(height: 18),
 
-                // Title
-                Text(
-                  'Saved!',
-                  style: TextStyle(
-                    fontSize: 28,
-                    fontWeight: FontWeight.w900,
-                    color: colors.textPrimary,
-                    letterSpacing: -0.5,
-                  ),
+              // Title
+              Text(
+                'Saved!',
+                style: TextStyle(
+                  fontSize: 26,
+                  fontWeight: FontWeight.w900,
+                  color: colors.textPrimary,
+                  letterSpacing: -0.5,
                 ),
-                const SizedBox(height: 8),
+              ),
+              const SizedBox(height: 6),
 
-                // Subtitle
-                Text(
-                  'Link saved',
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w500,
-                    color: colors.textSecondary,
-                  ),
+              // Subtitle
+              Text(
+                'Link saved',
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w500,
+                  color: colors.textSecondary,
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),
