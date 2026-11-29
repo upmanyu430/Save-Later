@@ -425,7 +425,9 @@ void main() {
     // Tap Backup & Restore -> opens BackupRestoreModal with 55dp pill-rounded sheet shape
     await tester.tap(find.text('Backup & Restore'));
     await tester.pumpAndSettle();
-    expect(find.text('Export Bookmarks (HTML)'), findsOneWidget);
+    expect(find.text('Export / Create Backup'), findsOneWidget);
+    expect(find.text('Import Bookmarks (CSV, HTML, JSON)'), findsOneWidget);
+    expect(find.text('Restore From Backup (.zip, .json)'), findsOneWidget);
 
     final backupModalContainer = tester
         .widgetList<Container>(find.byType(Container))
@@ -446,18 +448,25 @@ void main() {
 
     final exportBtn = tester.widget<NeoButton>(
       find.ancestor(
-        of: find.text('Export Bookmarks (HTML)'),
+        of: find.text('Export / Create Backup'),
         matching: find.byType(NeoButton),
       ),
     );
     final importBtn = tester.widget<NeoButton>(
       find.ancestor(
-        of: find.text('Import Bookmarks (HTML)'),
+        of: find.text('Import Bookmarks (CSV, HTML, JSON)'),
+        matching: find.byType(NeoButton),
+      ),
+    );
+    final restoreBtn = tester.widget<NeoButton>(
+      find.ancestor(
+        of: find.text('Restore From Backup (.zip, .json)'),
         matching: find.byType(NeoButton),
       ),
     );
     expect(exportBtn.borderRadius, 28.0);
     expect(importBtn.borderRadius, 28.0);
+    expect(restoreBtn.borderRadius, 28.0);
 
     await tester.tap(find.byIcon(Icons.close));
     await tester.pumpAndSettle();

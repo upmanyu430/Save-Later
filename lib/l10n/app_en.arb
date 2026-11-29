@@ -422,21 +422,65 @@
   "@backupAndRestoreSubtitle": {
     "description": "Subtitle for backup and restore setting"
   },
-  "exportBookmarks": "Export Bookmarks (HTML)",
+  "exportBookmarks": "Export / Create Backup",
   "@exportBookmarks": {
-    "description": "Action title to export bookmarks as Netscape HTML"
+    "description": "Action title to export bookmarks or create a backup"
   },
-  "exportBookmarksSubtitle": "Save collections, tags, and links as a standard browser HTML file",
+  "exportBookmarksSubtitle": "Save a full backup (.zip, .json) or export bookmarks (.html, .csv)",
   "@exportBookmarksSubtitle": {
-    "description": "Subtitle explaining HTML bookmark export"
+    "description": "Subtitle explaining multi-format export and backup creation"
   },
-  "importBookmarks": "Import Bookmarks (HTML)",
+  "importBookmarks": "Import Bookmarks (CSV, HTML, JSON)",
   "@importBookmarks": {
-    "description": "Action title to import bookmarks from Netscape HTML"
+    "description": "Action title to import bookmarks from CSV, HTML, or JSON"
   },
-  "importBookmarksSubtitle": "Restore from a backup or import bookmarks from Chrome, Firefox, or Safari",
+  "importBookmarksSubtitle": "Merge bookmarks from CSV, HTML, or JSON files into your library",
   "@importBookmarksSubtitle": {
-    "description": "Subtitle explaining HTML bookmark import"
+    "description": "Subtitle explaining CSV, HTML, and JSON bookmark import"
+  },
+  "restoreFromBackup": "Restore From Backup (.zip, .json)",
+  "@restoreFromBackup": {
+    "description": "Action title to restore library from a .zip or .json backup"
+  },
+  "restoreFromBackupSubtitle": "Restore collections, links, and tags from a .zip or .json backup",
+  "@restoreFromBackupSubtitle": {
+    "description": "Subtitle explaining .zip and .json backup restore"
+  },
+  "chooseExportFormat": "Choose Export Format",
+  "@chooseExportFormat": {
+    "description": "Sheet title for selecting export or backup file format"
+  },
+  "exportFormatZip": "Backup Archive (.zip)",
+  "@exportFormatZip": {
+    "description": "Option label for ZIP backup archive export"
+  },
+  "exportFormatZipSubtitle": "Complete backup with collections, icons, settings, HTML & CSV",
+  "@exportFormatZipSubtitle": {
+    "description": "Option subtitle for ZIP backup archive export"
+  },
+  "exportFormatJson": "Full Backup (.json)",
+  "@exportFormatJson": {
+    "description": "Option label for JSON full backup export"
+  },
+  "exportFormatJsonSubtitle": "Portable JSON backup with collections, links, and tags",
+  "@exportFormatJsonSubtitle": {
+    "description": "Option subtitle for JSON full backup export"
+  },
+  "exportFormatHtml": "Browser Bookmarks (.html)",
+  "@exportFormatHtml": {
+    "description": "Option label for Netscape HTML bookmark export"
+  },
+  "exportFormatHtmlSubtitle": "Standard Netscape HTML compatible with browsers",
+  "@exportFormatHtmlSubtitle": {
+    "description": "Option subtitle for Netscape HTML bookmark export"
+  },
+  "exportFormatCsv": "Spreadsheet (.csv)",
+  "@exportFormatCsv": {
+    "description": "Option label for CSV bookmark export"
+  },
+  "exportFormatCsvSubtitle": "Tabular CSV file for Excel, Sheets, or Notion",
+  "@exportFormatCsvSubtitle": {
+    "description": "Option subtitle for CSV bookmark export"
   },
   "exportingBookmarks": "Exporting bookmarks...",
   "@exportingBookmarks": {
@@ -445,6 +489,42 @@
   "importingBookmarks": "Importing bookmarks...",
   "@importingBookmarks": {
     "description": "Progress label while importing bookmarks"
+  },
+  "restoringBackup": "Restoring backup...",
+  "@restoringBackup": {
+    "description": "Progress label while restoring from backup"
+  },
+  "restoreModeTitle": "Restore Backup",
+  "@restoreModeTitle": {
+    "description": "Dialog title asking user how to apply a backup restore"
+  },
+  "restoreModeMessage": "Found {bookmarks} bookmarks and {collections} collections. Would you like to replace your current library or merge with existing items?",
+  "@restoreModeMessage": {
+    "description": "Prompt asking whether to replace current library or merge with existing data",
+    "placeholders": {
+      "bookmarks": {
+        "type": "int"
+      },
+      "collections": {
+        "type": "int"
+      }
+    }
+  },
+  "restoreModeReplace": "Replace Current Library",
+  "@restoreModeReplace": {
+    "description": "Action label to replace all existing bookmarks and collections with backup"
+  },
+  "restoreModeReplaceSubtitle": "Clears existing bookmarks & collections first",
+  "@restoreModeReplaceSubtitle": {
+    "description": "Explanation that replace mode clears existing items first"
+  },
+  "restoreModeMerge": "Merge With Existing",
+  "@restoreModeMerge": {
+    "description": "Action label to merge backup items into existing library"
+  },
+  "restoreModeMergeSubtitle": "Keeps current items and skips duplicates",
+  "@restoreModeMergeSubtitle": {
+    "description": "Explanation that merge mode preserves current items and skips duplicates"
   },
   "exportSuccess": "Bookmarks exported successfully!",
   "@exportSuccess": {
@@ -462,9 +542,37 @@
       }
     }
   },
+  "restoreSuccessReplaced": "Library restored: {bookmarks} bookmarks & {collections} collections.",
+  "@restoreSuccessReplaced": {
+    "description": "Success message after replacing library from backup",
+    "placeholders": {
+      "bookmarks": {
+        "type": "int"
+      },
+      "collections": {
+        "type": "int"
+      }
+    }
+  },
+  "restoreSuccessMerged": "Merged {bookmarks} bookmarks ({skipped} duplicates skipped).",
+  "@restoreSuccessMerged": {
+    "description": "Success message after merging backup into existing library",
+    "placeholders": {
+      "bookmarks": {
+        "type": "int"
+      },
+      "skipped": {
+        "type": "int"
+      }
+    }
+  },
   "importNoBookmarksFound": "No valid bookmarks found in the selected file.",
   "@importNoBookmarksFound": {
-    "description": "Message when selected HTML file contains no bookmarks"
+    "description": "Message when selected file contains no valid bookmarks"
+  },
+  "invalidBackupFile": "Selected file is not a valid backup or contains no bookmarks.",
+  "@invalidBackupFile": {
+    "description": "Error message when selected .zip or .json backup is invalid"
   },
   "backupError": "Backup operation failed: {error}",
   "@backupError": {

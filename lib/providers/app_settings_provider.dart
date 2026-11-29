@@ -216,6 +216,52 @@ class AppSettingsNotifier extends StateNotifier<AppSettingsState> {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool(_remindersKey, value);
   }
+
+  /// Applies backed-up user preferences (when present) and persists them.
+  Future<void> restoreFromBackup({
+    bool? hapticFeedback,
+    bool? darkMode,
+    String? languageCode,
+    String? customHomeHeadline,
+    bool hasCustomHomeHeadline = false,
+    bool? newSaveReminders,
+  }) async {
+    final prefs = await SharedPreferences.getInstance();
+    var next = state;
+
+    if (hapticFeedback != null) {
+      AppHaptics.setEnabled(hapticFeedback);
+      next = next.copyWith(hapticFeedback: hapticFeedback);
+      await prefs.setBool(_hapticKey, hapticFeedback);
+    }
+    if (darkMode != null) {
+      next = next.copyWith(darkMode: darkMode);
+      unawaited(_syncNativeNightMode(darkMode));
+      await prefs.setBool(_darkModeKey, darkMode);
+    }
+    if (languageCode != null && kSupportedLanguageCodes.contains(languageCode)) {
+      next = next.copyWith(languageCode: languageCode);
+      await prefs.setString(_languageKey, languageCode);
+    }
+    if (hasCustomHomeHeadline) {
+      final trimmed = customHomeHeadline?.trim();
+      if (trimmed == null || trimmed.isEmpty) {
+        next = next.copyWith(clearHomeHeadline: true);
+        await prefs.remove(_headlineKey);
+      } else {
+        next = next.copyWith(customHomeHeadline: trimmed);
+        await prefs.setString(_headlineKey, trimmed);
+      }
+    }
+    if (newSaveReminders != null) {
+      next = next.copyWith(newSaveReminders: newSaveReminders);
+      await prefs.setBool(_remindersKey, newSaveReminders);
+    }
+
+    if (mounted) {
+      state = next;
+    }
+  }
 }
 
 final appSettingsProvider =

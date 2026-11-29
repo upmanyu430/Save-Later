@@ -13,6 +13,7 @@ class ParsedBookmarkEntry {
   final List<String> tags;
   String? description;
   final String notes;
+  final String? imageUrl;
   final bool isPinned;
   final bool isRead;
   final List<String> folderPath;
@@ -24,6 +25,7 @@ class ParsedBookmarkEntry {
     required this.tags,
     this.description,
     this.notes = '',
+    this.imageUrl,
     this.isPinned = false,
     this.isRead = false,
     required this.folderPath,
@@ -352,8 +354,20 @@ class NetscapeBookmarkService {
     required String htmlContent,
     required IsarRepository repository,
   }) async {
-    final parsedEntries = parseNetscapeHtml(htmlContent);
-    if (parsedEntries.isEmpty) {
+    return importEntries(
+      entries: parseNetscapeHtml(htmlContent),
+      repository: repository,
+    );
+  }
+
+  /// Imports pre-parsed [ParsedBookmarkEntry] items into [IsarRepository],
+  /// creating missing collections (including nested folders) and skipping
+  /// duplicate URLs.
+  static Future<BookmarkImportResult> importEntries({
+    required List<ParsedBookmarkEntry> entries,
+    required IsarRepository repository,
+  }) async {
+    if (entries.isEmpty) {
       return const BookmarkImportResult(
         importedCount: 0,
         skippedCount: 0,
@@ -403,7 +417,7 @@ class NetscapeBookmarkService {
       return current;
     }
 
-    for (final entry in parsedEntries) {
+    for (final entry in entries) {
       final normalizedUrl = entry.url.trim().toLowerCase();
       if (existingUrls.contains(normalizedUrl)) {
         skippedCount++;
@@ -418,6 +432,7 @@ class NetscapeBookmarkService {
         ..title = entry.title
         ..description = entry.description
         ..notes = entry.notes
+        ..imageUrl = entry.imageUrl
         ..sourceDomain = uri?.host
         ..createdAt = entry.createdAt
         ..tags = List<String>.from(entry.tags)
