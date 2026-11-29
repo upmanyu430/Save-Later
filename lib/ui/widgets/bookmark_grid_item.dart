@@ -537,14 +537,21 @@ class _BookmarkGridItemState extends ConsumerState<BookmarkGridItem>
                       ),
                     ),
                     const SizedBox(width: 8),
-                    Text(
-                      isRefreshing ? 'REFRESHING...' : 'SAVING...',
-                      style: TextStyle(
-                        color: colors.onAccent,
-                        fontWeight:
-                            widget.forceBold ? FontWeight.bold : FontWeight.w900,
-                        fontSize: 11.5,
-                        letterSpacing: 0.8,
+                    Flexible(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          isRefreshing ? 'REFRESHING...' : 'SAVING...',
+                          maxLines: 1,
+                          style: TextStyle(
+                            color: colors.onAccent,
+                            fontWeight: widget.forceBold
+                                ? FontWeight.bold
+                                : FontWeight.w900,
+                            fontSize: 11.5,
+                            letterSpacing: 0.8,
+                          ),
+                        ),
                       ),
                     ),
                   ],
