@@ -99,14 +99,22 @@ class IsarRepository {
     return bookmark;
   }
 
+  Future<void> _loadCollections(List<Bookmark> list) async {
+    final toLoad = <Future<void>>[];
+    for (final b in list) {
+      if (b.collection.isAttached && !b.collection.isLoaded) {
+        toLoad.add(b.collection.load());
+      }
+    }
+    if (toLoad.isNotEmpty) {
+      await Future.wait(toLoad);
+    }
+  }
+
   Future<List<Bookmark>> getBookmarks() async {
     final isar = await db;
     final list = await isar.bookmarks.where().sortByCreatedAtDesc().findAll();
-    for (final b in list) {
-      if (b.collection.isAttached && !b.collection.isLoaded) {
-        await b.collection.load();
-      }
-    }
+    await _loadCollections(list);
     return list;
   }
 
@@ -117,11 +125,7 @@ class IsarRepository {
         .collection((q) => q.idEqualTo(collectionId))
         .sortByCreatedAtDesc()
         .findAll();
-    for (final b in list) {
-      if (b.collection.isAttached && !b.collection.isLoaded) {
-        await b.collection.load();
-      }
-    }
+    await _loadCollections(list);
     return list;
   }
 

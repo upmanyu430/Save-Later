@@ -54,6 +54,46 @@ final collectionBookmarksProvider =
   return repo.getBookmarksByCollection(collectionId);
 });
 
+typedef CollectionCountStats = ({int total, int unread});
+typedef LibraryCollectionStats = ({
+  int unsortedTotal,
+  int unsortedUnread,
+  Map<int, CollectionCountStats> byCollection,
+});
+
+/// Single-pass derived stats for all collections and unsorted saves so folder
+/// grids never trigger N separate Isar queries per collection card.
+final collectionStatsProvider =
+    Provider<AsyncValue<LibraryCollectionStats>>((ref) {
+  return ref.watch(bookmarksProvider).whenData((bookmarks) {
+    var unsortedTotal = 0;
+    var unsortedUnread = 0;
+    final byCollection = <int, CollectionCountStats>{};
+
+    for (final b in bookmarks) {
+      final colId = b.collection.value?.id;
+      if (colId == null) {
+        unsortedTotal++;
+        if (!b.isRead) {
+          unsortedUnread++;
+        }
+      } else {
+        final prev = byCollection[colId];
+        byCollection[colId] = (
+          total: (prev?.total ?? 0) + 1,
+          unread: (prev?.unread ?? 0) + (b.isRead ? 0 : 1),
+        );
+      }
+    }
+
+    return (
+      unsortedTotal: unsortedTotal,
+      unsortedUnread: unsortedUnread,
+      byCollection: byCollection,
+    );
+  });
+});
+
 final allTagsProvider = FutureProvider<List<String>>((ref) async {
   final bookmarks = await ref.watch(bookmarksProvider.future);
   final tagSet = <String>{};
@@ -484,7 +524,6 @@ class BookmarkNotifier extends StateNotifier<AsyncValue<void>> {
     for (final colId in affectedCollectionIds) {
       ref.invalidate(collectionBookmarksProvider(colId));
     }
-    ref.invalidate(collectionBookmarksProvider);
   }
 }
 
