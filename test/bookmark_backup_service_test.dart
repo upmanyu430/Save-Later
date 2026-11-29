@@ -414,6 +414,9 @@ void main() {
       expect(exportedFiles.length, 1);
       expect(exportedFiles.single.name, endsWith('.csv'));
       expect(find.text('Bookmarks exported successfully!'), findsOneWidget);
+      // Dismiss success dialog
+      await tester.tap(find.text('OK'));
+      await tester.pumpAndSettle();
 
       // 2. CSV Import merges collections & links
       await tester.pumpWidget(

@@ -15,6 +15,7 @@ import '../../utils/app_haptics.dart';
 import '../../utils/bookmark_backup_service.dart';
 import '../../utils/netscape_bookmark_service.dart';
 import 'app_modal_sheet.dart';
+import 'app_success_dialog.dart';
 import 'neo_box.dart';
 import 'neo_button.dart';
 
@@ -209,8 +210,11 @@ class _BackupRestoreModalState extends ConsumerState<BackupRestoreModal> {
 
       if (!mounted) return;
       dismissAppModalSheet(context);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(l10n.exportSuccess)),
+      AppSuccessDialog.show(
+        context: context,
+        title: l10n.exportSuccess,
+        message: fileName,
+        buttonText: l10n.ok,
       );
     } catch (e) {
       if (!mounted) return;
