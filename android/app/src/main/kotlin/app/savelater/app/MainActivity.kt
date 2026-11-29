@@ -40,6 +40,30 @@ class MainActivity: FlutterActivity() {
         insetsController.isAppearanceLightNavigationBars = !isDarkMode
     }
 
+    private fun enableHighRefreshRate() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return
+        val currentDisplay = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            display
+        } else {
+            @Suppress("DEPRECATION")
+            windowManager.defaultDisplay
+        } ?: return
+
+        val activeMode = currentDisplay.mode
+        val bestMode = currentDisplay.supportedModes
+            .filter {
+                it.physicalWidth == activeMode.physicalWidth &&
+                    it.physicalHeight == activeMode.physicalHeight
+            }
+            .maxByOrNull { it.refreshRate } ?: return
+
+        if (window.attributes.preferredDisplayModeId != bestMode.modeId) {
+            val params = window.attributes
+            params.preferredDisplayModeId = bestMode.modeId
+            window.attributes = params
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         val isDarkMode = readSavedDarkMode()
         syncApplicationNightMode(isDarkMode)
@@ -51,6 +75,12 @@ class MainActivity: FlutterActivity() {
             window.isNavigationBarContrastEnforced = false
         }
         applyWindowAppearance(isDarkMode)
+        enableHighRefreshRate()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        enableHighRefreshRate()
     }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
