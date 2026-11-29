@@ -359,112 +359,123 @@ class _BackupRestoreModalState extends ConsumerState<BackupRestoreModal> {
               width: AppDimensions.borderWidthLg,
             ),
           ),
-          child: Padding(
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  l10n.restoreModeTitle,
-                  style: TextStyle(
-                    fontSize: 19,
-                    fontWeight: FontWeight.w900,
-                    color: colors.textPrimary,
-                  ),
-                ),
-                const SizedBox(height: AppDimensions.paddingSm),
-                Text(
-                  l10n.restoreModeMessage(
-                    package.bookmarkCount,
-                    package.collectionCount,
-                  ),
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w500,
-                    color: colors.textSecondary,
-                  ),
-                ),
-                const SizedBox(height: AppDimensions.paddingLg),
-                NeoButton(
-                  onPressed: () =>
-                      Navigator.of(dialogContext).pop(BackupRestoreMode.replace),
-                  color: colors.dangerSurface,
-                  borderRadius: AppDimensions.radiusSm,
-                  borderWidth: AppDimensions.borderWidthSm,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 12,
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        l10n.restoreModeReplace,
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w800,
-                          color: colors.danger,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        l10n.restoreModeReplaceSubtitle,
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w500,
-                          color: colors.textSecondary,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: AppDimensions.paddingSm),
-                NeoButton(
-                  onPressed: () =>
-                      Navigator.of(dialogContext).pop(BackupRestoreMode.merge),
-                  color: AppTheme.secondary,
-                  borderRadius: AppDimensions.radiusSm,
-                  borderWidth: AppDimensions.borderWidthSm,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 12,
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        l10n.restoreModeMerge,
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w800,
-                          color: colors.onAccent,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        l10n.restoreModeMergeSubtitle,
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                          color: colors.onAccent.withValues(alpha: 0.8),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: AppDimensions.paddingSm),
-                TextButton(
-                  onPressed: () => Navigator.of(dialogContext).pop(),
-                  child: Text(
-                    l10n.cancel,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(
+              maxWidth: AppDimensions.maxModalWidth,
+            ),
+            child: Padding(
+              padding: const EdgeInsets.all(20),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    l10n.restoreModeTitle,
                     style: TextStyle(
-                      fontWeight: FontWeight.w700,
+                      fontSize: 19,
+                      fontWeight: FontWeight.w900,
+                      color: colors.textPrimary,
+                    ),
+                  ),
+                  const SizedBox(height: AppDimensions.paddingSm),
+                  Text(
+                    l10n.restoreModeMessage(
+                      package.bookmarkCount,
+                      package.collectionCount,
+                    ),
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w500,
                       color: colors.textSecondary,
                     ),
                   ),
-                ),
-              ],
+                  const SizedBox(height: AppDimensions.paddingLg),
+                  NeoButton(
+                    onPressed: () =>
+                        Navigator.of(dialogContext).pop(BackupRestoreMode.replace),
+                    color: colors.dangerSurface,
+                    borderRadius: AppDimensions.radiusSm,
+                    borderWidth: AppDimensions.borderWidthSm,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 12,
+                    ),
+                    child: SizedBox(
+                      width: double.infinity,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            l10n.restoreModeReplace,
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w800,
+                              color: colors.danger,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            l10n.restoreModeReplaceSubtitle,
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w500,
+                              color: colors.textSecondary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: AppDimensions.paddingSm),
+                  NeoButton(
+                    onPressed: () =>
+                        Navigator.of(dialogContext).pop(BackupRestoreMode.merge),
+                    color: AppTheme.secondary,
+                    borderRadius: AppDimensions.radiusSm,
+                    borderWidth: AppDimensions.borderWidthSm,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 12,
+                    ),
+                    child: SizedBox(
+                      width: double.infinity,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            l10n.restoreModeMerge,
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w800,
+                              color: colors.onAccent,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            l10n.restoreModeMergeSubtitle,
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: colors.onAccent.withValues(alpha: 0.8),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: AppDimensions.paddingSm),
+                  TextButton(
+                    onPressed: () => Navigator.of(dialogContext).pop(),
+                    child: Text(
+                      l10n.cancel,
+                      style: TextStyle(
+                        fontWeight: FontWeight.w700,
+                        color: colors.textSecondary,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         );
