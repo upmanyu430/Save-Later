@@ -712,79 +712,40 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
             if (_selectedTagFilter != null) ...[
               const SizedBox(height: 28),
               Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Row(
-                    children: [
-                      Icon(
-                        Icons.bookmark_outline,
-                        size: 18,
-                        color: colors.textPrimary,
-                      ),
-                      const SizedBox(width: 8),
-                      Text(
-                        'TAGGED #${_selectedTagFilter!.toUpperCase()}',
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w900,
-                          color: colors.textPrimary,
-                          letterSpacing: 0.5,
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 8, vertical: 2),
-                        decoration: BoxDecoration(
-                          color: colors.card,
-                          borderRadius: BorderRadius.circular(10),
-                          border: Border.all(color: colors.border, width: 1.5),
-                        ),
-                        child: Text(
-                          '${matchingBookmarks.length}',
-                          style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w900,
-                            color: colors.textPrimary,
-                          ),
-                        ),
-                      ),
-                    ],
+                  Icon(
+                    Icons.bookmark_outline,
+                    size: 18,
+                    color: colors.textPrimary,
                   ),
-                  GestureDetector(
-                    onTap: () {
-                      AppHaptics.lightImpact();
-                      setState(() => _selectedTagFilter = null);
-                    },
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 10, vertical: 4),
-                      decoration: BoxDecoration(
-                        color: colors.card,
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: colors.border, width: 2),
-                        boxShadow: [
-                          BoxShadow(
-                            color: colors.shadow,
-                            offset: const Offset(1.5, 1.5),
-                          ),
-                        ],
+                  const SizedBox(width: 8),
+                  Flexible(
+                    child: Text(
+                      'TAGGED #${_selectedTagFilter!.toUpperCase()}',
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w900,
+                        color: colors.textPrimary,
+                        letterSpacing: 0.5,
                       ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(Icons.close,
-                              size: 14, color: colors.textPrimary),
-                          const SizedBox(width: 4),
-                          Text(
-                            'Clear',
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.bold,
-                              color: colors.textPrimary,
-                            ),
-                          ),
-                        ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 8, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: colors.card,
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: colors.border, width: 1.5),
+                    ),
+                    child: Text(
+                      '${matchingBookmarks.length}',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w900,
+                        color: colors.textPrimary,
                       ),
                     ),
                   ),
