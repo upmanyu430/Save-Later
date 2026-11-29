@@ -47,6 +47,107 @@ class FolderBox extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.appColors;
+    final showBadge = hasNewItems || newCount > 0;
+    final badgeText = newCount > 0
+        ? '$newCount ${AppLocalizations.of(context)!.newBadge}'
+        : AppLocalizations.of(context)!.newBadge;
+
+    final bodyContent = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          mainAxisAlignment: MainAxisAlignment.start,
+          children: [
+            // Inner colored square with icon
+            Container(
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(
+                color: folderColor,
+                borderRadius: BorderRadius.circular(AppDimensions.radiusMd),
+                border: Border.all(
+                  color: colors.border,
+                  width: 2.0,
+                ),
+              ),
+              child: Center(
+                child: Icon(
+                  icon,
+                  color: BookmarkCollection.isWhiteIconColor(folderColor)
+                      ? Colors.white
+                      : colors.onAccent,
+                  size: AppDimensions.iconSizeLg,
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.center,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (showBadge) ...[
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 6, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFFFD166),
+                          borderRadius: BorderRadius.circular(4),
+                          border: Border.all(
+                            color: colors.onAccent,
+                            width: 1.5,
+                          ),
+                        ),
+                        child: Text(
+                          badgeText,
+                          style: TextStyle(
+                            fontSize: 9,
+                            fontWeight:
+                                forceBold ? FontWeight.bold : FontWeight.w900,
+                            color: colors.onAccent,
+                            letterSpacing: 0.5,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                  ],
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      itemCountText,
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w500,
+                        color: colors.textSecondary,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+        const Spacer(),
+        Text(
+          title,
+          style: TextStyle(
+            fontSize: 18,
+            fontWeight: FontWeight.bold,
+            color: colors.textPrimary,
+          ),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
+      ],
+    );
+
     return NeoPressable(
       onTap: isInteractive ? onTap : null,
       onLongPressStart: isInteractive ? onLongPressStart : null,
@@ -56,12 +157,12 @@ class FolderBox extends StatelessWidget {
       shadowOffset: shadowOffset,
       scaleSquash: 0.025,
       enableFeedback: enableFeedback,
-      builder: (context, t, currentShadow) {
-        final colors = context.appColors;
-        final showBadge = hasNewItems || newCount > 0;
-        final badgeText = newCount > 0
-            ? '$newCount ${AppLocalizations.of(context)!.newBadge}'
-            : AppLocalizations.of(context)!.newBadge;
+      child: bodyContent,
+      childBuilder: (context, t, currentShadow, child) {
+        final shadow = BoxShadow(
+          color: colors.shadow,
+          offset: Offset(currentShadow, currentShadow),
+        );
 
         final body = Container(
           key: bodyKey,
@@ -73,157 +174,54 @@ class FolderBox extends StatelessWidget {
               color: colors.border,
               width: AppDimensions.borderWidthMd,
             ),
-            boxShadow: [
-              BoxShadow(
-                color: colors.shadow,
-                offset: Offset(currentShadow, currentShadow),
-              ),
-            ],
+            boxShadow: [shadow],
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                mainAxisAlignment: MainAxisAlignment.start,
-                children: [
-                  // Inner colored square with icon
-                  Container(
-                    width: 44,
-                    height: 44,
-                    decoration: BoxDecoration(
-                      color: folderColor,
-                      borderRadius: BorderRadius.circular(AppDimensions.radiusMd),
-                      border: Border.all(
-                        color: colors.border,
-                        width: 2.0,
-                      ),
-                    ),
-                    child: Center(
-                      child: Icon(
-                        icon,
-                        color: BookmarkCollection.isWhiteIconColor(folderColor)
-                            ? Colors.white
-                            : colors.onAccent,
-                        size: AppDimensions.iconSizeLg,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        if (showBadge) ...[
-                          Align(
-                            alignment: Alignment.centerRight,
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFFFFD166),
-                                borderRadius: BorderRadius.circular(4),
-                                border: Border.all(
-                                  color: colors.onAccent,
-                                  width: 1.5,
-                                ),
-                              ),
-                              child: Text(
-                                badgeText,
-                                style: TextStyle(
-                                  fontSize: 9,
-                                  fontWeight: forceBold ? FontWeight.bold : FontWeight.w900,
-                                  color: colors.onAccent,
-                                  letterSpacing: 0.5,
-                                ),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 3),
-                        ],
-                        FittedBox(
-                          fit: BoxFit.scaleDown,
-                          alignment: Alignment.centerLeft,
-                          child: Text(
-                            itemCountText,
-                            style: TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w500,
-                              color: colors.textSecondary,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-              const Spacer(),
-              Text(
-                title,
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: forceBold ? FontWeight.bold : FontWeight.bold,
-                  color: colors.textPrimary,
-                ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ],
-          ),
+          child: child,
         );
 
-        final content = showTab
-            ? LayoutBuilder(
-                builder: (context, constraints) {
-                  final cardWidth = constraints.maxWidth.isFinite
-                      ? constraints.maxWidth
-                      : (MediaQuery.sizeOf(context).width * 0.45);
-                  final tabWidth = (cardWidth * 0.46).clamp(68.0, 100.0);
-                  const tabHeight = 32.0;
+        if (!showTab) return body;
 
-                  return Stack(
-                    clipBehavior: Clip.none,
-                    children: [
-                      // The Tab
-                      Positioned(
-                        top: 0,
-                        left: 0,
-                        child: Container(
-                          width: tabWidth,
-                          height: tabHeight,
-                          decoration: BoxDecoration(
-                            color: folderColor,
-                            borderRadius: const BorderRadius.only(
-                              topLeft: Radius.circular(AppDimensions.radiusLg),
-                              topRight: Radius.circular(AppDimensions.radiusLg),
-                            ),
-                            border: Border.all(
-                              color: colors.border,
-                              width: AppDimensions.borderWidthMd,
-                            ),
-                            boxShadow: [
-                              BoxShadow(
-                                color: colors.shadow,
-                                offset: Offset(currentShadow, currentShadow),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                      // The Main Body
-                      Padding(
-                        padding: const EdgeInsets.only(top: 15.0),
-                        child: body,
-                      ),
-                    ],
-                  );
-                },
-              )
-            : body;
+        return LayoutBuilder(
+          builder: (context, constraints) {
+            final cardWidth = constraints.maxWidth.isFinite
+                ? constraints.maxWidth
+                : (MediaQuery.sizeOf(context).width * 0.45);
+            final tabWidth = (cardWidth * 0.46).clamp(68.0, 100.0);
+            const tabHeight = 32.0;
 
-        return content;
+            return Stack(
+              clipBehavior: Clip.none,
+              children: [
+                // The Tab
+                Positioned(
+                  top: 0,
+                  left: 0,
+                  child: Container(
+                    width: tabWidth,
+                    height: tabHeight,
+                    decoration: BoxDecoration(
+                      color: folderColor,
+                      borderRadius: const BorderRadius.only(
+                        topLeft: Radius.circular(AppDimensions.radiusLg),
+                        topRight: Radius.circular(AppDimensions.radiusLg),
+                      ),
+                      border: Border.all(
+                        color: colors.border,
+                        width: AppDimensions.borderWidthMd,
+                      ),
+                      boxShadow: [shadow],
+                    ),
+                  ),
+                ),
+                // The Main Body
+                Padding(
+                  padding: const EdgeInsets.only(top: 15.0),
+                  child: body,
+                ),
+              ],
+            );
+          },
+        );
       },
     );
   }

@@ -1,9 +1,8 @@
-import 'package:flutter/services.dart';
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_gen/gen_l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:flutter_animate/flutter_animate.dart';
 import '../../models/bookmark.dart';
 import '../../theme/app_theme.dart';
 import 'neo_box.dart';
@@ -42,15 +41,47 @@ class BookmarkGridItem extends ConsumerStatefulWidget {
   ConsumerState<BookmarkGridItem> createState() => _BookmarkGridItemState();
 }
 
-class _BookmarkGridItemState extends ConsumerState<BookmarkGridItem> {
+class _BookmarkGridItemState extends ConsumerState<BookmarkGridItem>
+    with SingleTickerProviderStateMixin {
   final GlobalKey _cardKey = GlobalKey();
   bool _isMenuOpen = false;
   late final Duration _entranceDelay;
+  AnimationController? _entranceController;
+  Animation<double>? _entranceOpacity;
+  Animation<Offset>? _entranceOffset;
+  Timer? _entranceTimer;
 
   @override
   void initState() {
     super.initState();
     _entranceDelay = LaunchTransitionCoordinator.remainingCardSlamDelay();
+    if (_entranceDelay > Duration.zero) {
+      _entranceController = AnimationController(
+        vsync: this,
+        duration: const Duration(milliseconds: 280),
+      );
+      final curved = CurvedAnimation(
+        parent: _entranceController!,
+        curve: const Cubic(0.23, 1.0, 0.32, 1.0),
+      );
+      _entranceOpacity = curved;
+      _entranceOffset = Tween<Offset>(
+        begin: const Offset(0, 0.08),
+        end: Offset.zero,
+      ).animate(curved);
+      _entranceTimer = Timer(_entranceDelay, () {
+        if (mounted) {
+          _entranceController?.forward();
+        }
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _entranceTimer?.cancel();
+    _entranceController?.dispose();
+    super.dispose();
   }
 
   void _handleLongPressStart(LongPressStartDetails details) {
@@ -96,11 +127,21 @@ class _BookmarkGridItemState extends ConsumerState<BookmarkGridItem> {
 
   @override
   Widget build(BuildContext context) {
-    final isSaving = ref.watch(savingBookmarkIdsProvider).contains(widget.bookmark.id);
-    final isRefreshing = ref.watch(refreshingBookmarkIdsProvider).contains(widget.bookmark.id);
+    final isSaving = ref.watch(
+      savingBookmarkIdsProvider.select((ids) => ids.contains(widget.bookmark.id)),
+    );
+    final isRefreshing = ref.watch(
+      refreshingBookmarkIdsProvider
+          .select((ids) => ids.contains(widget.bookmark.id)),
+    );
     final isBusy = isSaving || isRefreshing;
 
-    return NeoPressable(
+    final staticCardContent = _buildCardContent(
+      isSaving: isSaving,
+      isRefreshing: isRefreshing,
+    );
+
+    Widget item = NeoPressable(
       enableFeedback: widget.enableFeedback,
       onTap: isBusy
           ? null
@@ -122,20 +163,37 @@ class _BookmarkGridItemState extends ConsumerState<BookmarkGridItem> {
       onLongPressEnd: isBusy ? null : _handleLongPressEnd,
       onLongPressCancel: isBusy ? null : _handleLongPressCancel,
       scaleSquash: isBusy ? 0.0 : 0.025,
-      builder: (context, t, shadowOffset) {
-        return Opacity(
-          opacity: _isMenuOpen ? 0.0 : 1.0,
+      child: staticCardContent,
+      childBuilder: (context, t, shadowOffset, child) {
+        return Visibility(
+          visible: !_isMenuOpen,
+          maintainState: true,
+          maintainAnimation: true,
+          maintainSize: true,
           child: Container(
             key: _cardKey,
-            child: _buildCard(
+            child: _wrapCardShell(
               shadowOffset: shadowOffset,
-              isSaving: isSaving,
-              isRefreshing: isRefreshing,
+              content: child!,
             ),
           ),
         );
       },
-    ).animate(delay: _entranceDelay).slideY(curve: const Cubic(0.23, 1.0, 0.32, 1.0), duration: 400.ms).fadeIn();
+    );
+
+    if (_entranceController != null &&
+        _entranceOffset != null &&
+        _entranceOpacity != null) {
+      item = FadeTransition(
+        opacity: _entranceOpacity!,
+        child: SlideTransition(
+          position: _entranceOffset!,
+          child: item,
+        ),
+      );
+    }
+
+    return item;
   }
   
   static const double _cardRadius = AppDimensions.radiusBookmarkCard;
@@ -168,8 +226,20 @@ class _BookmarkGridItemState extends ConsumerState<BookmarkGridItem> {
     bool isSaving = false,
     bool isRefreshing = false,
   }) {
+    return _wrapCardShell(
+      shadowOffset: shadowOffset,
+      content: _buildCardContent(
+        isSaving: isSaving,
+        isRefreshing: isRefreshing,
+      ),
+    );
+  }
+
+  Widget _wrapCardShell({
+    required double shadowOffset,
+    required Widget content,
+  }) {
     final colors = context.appColors;
-    final isBusy = isSaving || isRefreshing;
     final b = widget.bookmark;
     return Stack(
       clipBehavior: Clip.none,
@@ -179,254 +249,310 @@ class _BookmarkGridItemState extends ConsumerState<BookmarkGridItem> {
           borderRadius: _cardRadius,
           borderWidth: _cardBorderWidth,
           shadowOffset: shadowOffset,
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(_innerRadius),
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Expanded(
-            child: Container(
-              decoration: BoxDecoration(
-                border: Border(
-                  bottom: BorderSide(
-                    color: colors.border,
-                    width: _cardBorderWidth,
+          child: content,
+        ),
+        if (b.isPinned && (!widget.isSelectMode))
+          Positioned(
+            top: -8,
+            right: 8,
+            child: NeoBox(
+              color: const Color(0xFFFFD166),
+              borderColor: colors.onAccent,
+              shadowColor: colors.shadow,
+              borderRadius: 8.0,
+              borderWidth: 2.0,
+              shadowOffset: shadowOffset,
+              padding: const EdgeInsets.all(4.0),
+              child: PinIcon(
+                isPinned: true,
+                size: 16,
+                color: colors.onAccent,
+                strokeWidth: 2.2,
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _buildCardContent({
+    bool isSaving = false,
+    bool isRefreshing = false,
+  }) {
+    final colors = context.appColors;
+    final l10n = AppLocalizations.of(context)!;
+    final isBusy = isSaving || isRefreshing;
+    final b = widget.bookmark;
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(
+              child: Container(
+                decoration: BoxDecoration(
+                  border: Border(
+                    bottom: BorderSide(
+                      color: colors.border,
+                      width: _cardBorderWidth,
+                    ),
+                  ),
+                  color: colors.surfaceSubtle,
+                  borderRadius: const BorderRadius.vertical(
+                    top: Radius.circular(_innerRadius),
                   ),
                 ),
-                color: colors.surfaceSubtle,
-                borderRadius: const BorderRadius.vertical(top: Radius.circular(_innerRadius)),
-              ),
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  ClipRRect(
-                    borderRadius: const BorderRadius.vertical(top: Radius.circular(_innerRadius)),
-                    child: BookmarkImage(
-                      imageUrl: b.imageUrl,
-                      url: b.url,
-                      fallback: Center(
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Text(
-                            _getInitialLetter(b),
-                            style: TextStyle(fontSize: 36, fontWeight: widget.forceBold ? FontWeight.bold : FontWeight.w900, color: colors.textPrimary),
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    ClipRRect(
+                      borderRadius: const BorderRadius.vertical(
+                        top: Radius.circular(_innerRadius),
+                      ),
+                      child: BookmarkImage(
+                        imageUrl: b.imageUrl,
+                        url: b.url,
+                        fallback: Center(
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              _getInitialLetter(b),
+                              style: TextStyle(
+                                fontSize: 36,
+                                fontWeight: widget.forceBold
+                                    ? FontWeight.bold
+                                    : FontWeight.w900,
+                                color: colors.textPrimary,
+                              ),
+                            ),
                           ),
                         ),
                       ),
                     ),
-                  ),
-                  // Overlay Unsorted/Collection pill
-                  if (widget.showCollectionPill && !isBusy)
-                    Positioned(
-                      bottom: 6,
-                      left: 6,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 6, vertical: 2),
-                        decoration: BoxDecoration(
-                          color: Colors.black54,
-                          borderRadius: BorderRadius.circular(4),
-                        ),
-                        child: Text(
-                          b.collection.value?.name ?? AppLocalizations.of(context)!.unsorted,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 9.5,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ),
-                    ),
-                  if (!b.isRead && !isBusy)
-                    Positioned(
-                      top: 6,
-                      left: 6,
-                      child: Transform.rotate(
-                        angle: -0.1,
+                    // Overlay Unsorted/Collection pill
+                    if (widget.showCollectionPill && !isBusy)
+                      Positioned(
+                        bottom: 6,
+                        left: 6,
                         child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 2,
+                          ),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFFFD166),
+                            color: Colors.black54,
                             borderRadius: BorderRadius.circular(4),
-                            border: Border.all(color: colors.onAccent, width: 1.5),
                           ),
                           child: Text(
-                            AppLocalizations.of(context)!.newBadge,
-                            style: TextStyle(
-                              fontSize: 10,
-                              fontWeight: widget.forceBold ? FontWeight.bold : FontWeight.w900,
+                            b.collection.value?.name ?? l10n.unsorted,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 9.5,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      ),
+                    if (!b.isRead && !isBusy)
+                      Positioned(
+                        top: 6,
+                        left: 6,
+                        child: Transform.rotate(
+                          angle: -0.1,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFFFD166),
+                              borderRadius: BorderRadius.circular(4),
+                              border: Border.all(
+                                color: colors.onAccent,
+                                width: 1.5,
+                              ),
+                            ),
+                            child: Text(
+                              l10n.newBadge,
+                              style: TextStyle(
+                                fontSize: 10,
+                                fontWeight: widget.forceBold
+                                    ? FontWeight.bold
+                                    : FontWeight.w900,
+                                color: colors.onAccent,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+
+                    // Select Mode Checkbox
+                    if (widget.isSelectMode)
+                      Positioned(
+                        top: 6,
+                        left: 6,
+                        child: Container(
+                          padding: const EdgeInsets.all(2),
+                          decoration: BoxDecoration(
+                            color: widget.isSelected
+                                ? const Color(0xFFFFD166)
+                                : colors.card,
+                            shape: BoxShape.circle,
+                            border: Border.all(color: colors.border, width: 2),
+                          ),
+                          child: AnimatedScale(
+                            scale: widget.isSelected ? 1.0 : 0.0,
+                            duration: const Duration(milliseconds: 200),
+                            curve: const Cubic(0.23, 1.0, 0.32, 1.0),
+                            child: Icon(
+                              Icons.check,
+                              size: 16,
                               color: colors.onAccent,
                             ),
                           ),
                         ),
                       ),
+                  ],
+                ),
+              ),
+            ),
+            Container(
+              padding: const EdgeInsets.fromLTRB(9, 5, 9, 5),
+              decoration: BoxDecoration(
+                color: colors.card,
+                borderRadius: const BorderRadius.vertical(
+                  bottom: Radius.circular(_innerRadius),
+                ),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  SizedBox(
+                    height: 27,
+                    child: Text(
+                      b.title ?? b.url,
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        fontWeight:
+                            widget.forceBold ? FontWeight.bold : FontWeight.w800,
+                        color: colors.textPrimary,
+                        height: 1.15,
+                      ),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
                     ),
-
-                  // Select Mode Checkbox
-                  if (widget.isSelectMode)
-                    Positioned(
-                      top: 6,
-                      left: 6,
-                      child: Container(
-                        padding: const EdgeInsets.all(2),
-                        decoration: BoxDecoration(
-                          color: widget.isSelected ? const Color(0xFFFFD166) : colors.card,
-                          shape: BoxShape.circle,
-                          border: Border.all(color: colors.border, width: 2),
-                        ),
-                        child: AnimatedScale(
-                          scale: widget.isSelected ? 1.0 : 0.0,
-                          duration: const Duration(milliseconds: 200),
-                          curve: const Cubic(0.23, 1.0, 0.32, 1.0),
-                          child: Icon(
-                            Icons.check, 
-                            size: 16, 
-                            color: colors.onAccent,
+                  ),
+                  const SizedBox(height: 2),
+                  Row(
+                    children: [
+                      FaviconImage(
+                        domain: b.sourceDomain,
+                        url: b.url,
+                        size: 14.0,
+                        borderRadius: 2.0,
+                        fallback: Container(
+                          width: 14,
+                          height: 14,
+                          decoration: BoxDecoration(
+                            color: colors.textPrimary,
+                            shape: BoxShape.circle,
+                          ),
+                          child: Center(
+                            child: Text(
+                              b.sourceDomain != null &&
+                                      b.sourceDomain!.isNotEmpty
+                                  ? b.sourceDomain![0].toUpperCase()
+                                  : '?',
+                              style: TextStyle(
+                                fontSize: 8,
+                                fontWeight: widget.forceBold
+                                    ? FontWeight.bold
+                                    : FontWeight.w900,
+                                color: colors.card,
+                              ),
+                            ),
                           ),
                         ),
                       ),
-                    ),
+                      const SizedBox(width: 5),
+                      Expanded(
+                        child: Text(
+                          b.sourceDomain ?? l10n.unknown,
+                          style: TextStyle(
+                            fontSize: 10,
+                            color: colors.textSecondary,
+                            fontWeight: widget.forceBold
+                                ? FontWeight.bold
+                                : FontWeight.w600,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
+                  ),
                 ],
               ),
             ),
-          ),
-          Container(
-            padding: const EdgeInsets.fromLTRB(9, 5, 9, 5),
-            decoration: BoxDecoration(
-              color: colors.card,
-              borderRadius: const BorderRadius.vertical(bottom: Radius.circular(_innerRadius)),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                SizedBox(
-                  height: 27,
-                  child: Text(
-                    b.title ?? b.url,
-                    style: TextStyle(
-                      fontSize: 11.5,
-                      fontWeight: widget.forceBold ? FontWeight.bold : FontWeight.w800,
-                      color: colors.textPrimary,
-                      height: 1.15,
-                    ),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                  ),
+          ],
+        ),
+        if (isBusy)
+          Positioned.fill(
+            child: Container(
+              decoration: BoxDecoration(
+                color: Colors.black.withValues(alpha: 0.5),
+                borderRadius: BorderRadius.circular(_innerRadius),
+              ),
+              alignment: Alignment.center,
+              child: Container(
+                padding: EdgeInsets.symmetric(
+                  horizontal: isRefreshing ? 12 : 14,
+                  vertical: 7,
                 ),
-                const SizedBox(height: 2),
-                Row(
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFFD166),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: colors.onAccent, width: 2.0),
+                  boxShadow: [
+                    BoxShadow(
+                      color: colors.shadow,
+                      offset: const Offset(2, 2),
+                      blurRadius: 0,
+                      spreadRadius: 0,
+                    ),
+                  ],
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    FaviconImage(
-                      domain: b.sourceDomain,
-                      url: b.url,
-                      size: 14.0,
-                      borderRadius: 2.0,
-                      fallback: Container(
-                        width: 14,
-                        height: 14,
-                        decoration: BoxDecoration(
-                          color: colors.textPrimary,
-                          shape: BoxShape.circle,
-                        ),
-                        child: Center(
-                          child: Text(
-                            b.sourceDomain != null && b.sourceDomain!.isNotEmpty ? b.sourceDomain![0].toUpperCase() : '?',
-                            style: TextStyle(fontSize: 8, fontWeight: widget.forceBold ? FontWeight.bold : FontWeight.w900, color: colors.card),
-                          ),
-                        ),
+                    SizedBox(
+                      width: 13,
+                      height: 13,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2.0,
+                        valueColor:
+                            AlwaysStoppedAnimation<Color>(colors.onAccent),
                       ),
                     ),
-                    const SizedBox(width: 5),
-                    Expanded(
-                      child: Text(
-                        b.sourceDomain ?? AppLocalizations.of(context)!.unknown,
-                        style: TextStyle(fontSize: 10, color: colors.textSecondary, fontWeight: widget.forceBold ? FontWeight.bold : FontWeight.w600),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+                    const SizedBox(width: 8),
+                    Text(
+                      isRefreshing ? 'REFRESHING...' : 'SAVING...',
+                      style: TextStyle(
+                        color: colors.onAccent,
+                        fontWeight:
+                            widget.forceBold ? FontWeight.bold : FontWeight.w900,
+                        fontSize: 11.5,
+                        letterSpacing: 0.8,
                       ),
                     ),
                   ],
                 ),
-              ],
+              ),
             ),
           ),
-        ],
-      ),
-                if (isBusy)
-                  Positioned.fill(
-                    child: Container(
-                      color: Colors.black.withValues(alpha: 0.5),
-                      alignment: Alignment.center,
-                      child: Container(
-                        padding: EdgeInsets.symmetric(horizontal: isRefreshing ? 12 : 14, vertical: 7),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFFFD166),
-                          borderRadius: BorderRadius.circular(10),
-                          border: Border.all(color: colors.onAccent, width: 2.0),
-                          boxShadow: [
-                            BoxShadow(
-                              color: colors.shadow,
-                              offset: const Offset(2, 2),
-                              blurRadius: 0,
-                              spreadRadius: 0,
-                            ),
-                          ],
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            SizedBox(
-                              width: 13,
-                              height: 13,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2.0,
-                                valueColor: AlwaysStoppedAnimation<Color>(colors.onAccent),
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            Text(
-                              isRefreshing ? 'REFRESHING...' : 'SAVING...',
-                              style: TextStyle(
-                                color: colors.onAccent,
-                                fontWeight: widget.forceBold ? FontWeight.bold : FontWeight.w900,
-                                fontSize: 11.5,
-                                letterSpacing: 0.8,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-        ),
-    if (b.isPinned && (!widget.isSelectMode))
-      Positioned(
-        top: -8,
-        right: 8,
-        child: NeoBox(
-          color: const Color(0xFFFFD166),
-          borderColor: colors.onAccent,
-          shadowColor: colors.shadow,
-          borderRadius: 8.0,
-          borderWidth: 2.0,
-          shadowOffset: shadowOffset,
-          padding: const EdgeInsets.all(4.0),
-          child: PinIcon(
-            isPinned: true,
-            size: 16,
-            color: colors.onAccent,
-            strokeWidth: 2.2,
-          ),
-        ),
-      ),
-  ],
-);
+      ],
+    );
   }
 }

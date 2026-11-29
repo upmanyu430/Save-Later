@@ -19,8 +19,11 @@ class NeoPressable extends StatefulWidget {
   final double borderRadius;
   final FocusNode? focusNode;
   final bool autofocus;
+  final Widget? child;
   final Widget Function(
-      BuildContext context, double t, double currentShadowOffset) builder;
+      BuildContext context, double t, double currentShadowOffset)? builder;
+  final Widget Function(BuildContext context, double t,
+      double currentShadowOffset, Widget? child)? childBuilder;
 
   const NeoPressable({
     super.key,
@@ -37,8 +40,10 @@ class NeoPressable extends StatefulWidget {
     this.borderRadius = 12.0,
     this.focusNode,
     this.autofocus = false,
-    required this.builder,
-  });
+    this.child,
+    this.builder,
+    this.childBuilder,
+  }) : assert(builder != null || childBuilder != null);
 
   @override
   State<NeoPressable> createState() => _NeoPressableState();
@@ -161,10 +166,22 @@ class _NeoPressableState extends State<NeoPressable>
     widget.onLongPressCancel?.call();
   }
 
+  Widget _buildFrame(
+    BuildContext context,
+    double t,
+    double currentShadowOffset,
+    Widget? child,
+  ) {
+    if (widget.childBuilder != null) {
+      return widget.childBuilder!(context, t, currentShadowOffset, child);
+    }
+    return widget.builder!(context, t, currentShadowOffset);
+  }
+
   @override
   Widget build(BuildContext context) {
     if (!_isPressable) {
-      return widget.builder(context, 0.0, widget.shadowOffset);
+      return _buildFrame(context, 0.0, widget.shadowOffset, widget.child);
     }
 
     return Semantics(
@@ -229,50 +246,53 @@ class _NeoPressableState extends State<NeoPressable>
                 widget.onLongPressCancel != null ? _handleLongPressCancel : null,
             child: _NeoTouchTarget(
               minSize: widget.minTouchTargetSize,
-              child: AnimatedBuilder(
-                animation: _animation,
-                builder: (context, child) {
-                  final t = _animation.value;
-                  final offset = t * widget.shadowOffset;
-                  final currentShadow =
-                      (1.0 - t).clamp(0.0, 1.0) * widget.shadowOffset;
-                  final scale = 1.0 - (t * widget.scaleSquash);
+              child: RepaintBoundary(
+                child: AnimatedBuilder(
+                  animation: _animation,
+                  child: widget.child,
+                  builder: (context, child) {
+                    final t = _animation.value;
+                    final offset = t * widget.shadowOffset;
+                    final currentShadow =
+                        (1.0 - t).clamp(0.0, 1.0) * widget.shadowOffset;
+                    final scale = 1.0 - (t * widget.scaleSquash);
 
-                  Widget content = Transform.translate(
-                    offset: Offset(offset, offset),
-                    child: Transform.scale(
-                      scale: scale,
-                      child: widget.builder(context, t, currentShadow),
-                    ),
-                  );
-
-                  if (_isFocused) {
-                    final colors = context.appColors;
-                    content = Container(
-                      decoration: BoxDecoration(
-                        borderRadius:
-                            BorderRadius.circular(widget.borderRadius),
-                        boxShadow: [
-                          BoxShadow(
-                            color: colors.border,
-                            offset: Offset.zero,
-                            spreadRadius: 4.0,
-                            blurRadius: 0,
-                          ),
-                          const BoxShadow(
-                            color: AppTheme.primary,
-                            offset: Offset.zero,
-                            spreadRadius: 2.5,
-                            blurRadius: 0,
-                          ),
-                        ],
+                    Widget content = Transform.translate(
+                      offset: Offset(offset, offset),
+                      child: Transform.scale(
+                        scale: scale,
+                        child: _buildFrame(context, t, currentShadow, child),
                       ),
-                      child: content,
                     );
-                  }
 
-                  return content;
-                },
+                    if (_isFocused) {
+                      final colors = context.appColors;
+                      content = Container(
+                        decoration: BoxDecoration(
+                          borderRadius:
+                              BorderRadius.circular(widget.borderRadius),
+                          boxShadow: [
+                            BoxShadow(
+                              color: colors.border,
+                              offset: Offset.zero,
+                              spreadRadius: 4.0,
+                              blurRadius: 0,
+                            ),
+                            const BoxShadow(
+                              color: AppTheme.primary,
+                              offset: Offset.zero,
+                              spreadRadius: 2.5,
+                              blurRadius: 0,
+                            ),
+                          ],
+                        ),
+                        child: content,
+                      );
+                    }
+
+                    return content;
+                  },
+                ),
               ),
             ),
           ),

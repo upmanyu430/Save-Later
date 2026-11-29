@@ -150,6 +150,103 @@ class _NeoButtonState extends State<NeoButton>
     final baseOffset = widget.customShadowOffset ??
         Offset(widget.shadowOffset, widget.shadowOffset);
     final hasShadow = baseOffset.dx != 0 || baseOffset.dy != 0;
+    final colors = context.appColors;
+    final resolvedBorderColor = widget.borderColor ?? colors.border;
+    final resolvedShadowColor = widget.shadowColor ?? colors.shadow;
+    final resolvedBorderRadius = BorderRadius.circular(widget.borderRadius);
+    final staticChild = Center(
+      widthFactor: 1.0,
+      heightFactor: 1.0,
+      child: widget.child,
+    );
+
+    Widget interactive = Listener(
+      behavior: HitTestBehavior.opaque,
+      onPointerDown: _isEnabled ? _onPointerDown : null,
+      onPointerMove: _isEnabled ? _onPointerMove : null,
+      onPointerCancel: _isEnabled ? _onPointerCancel : null,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTapDown: _isEnabled
+            ? (_) {
+                if (!_controller.isAnimating && _controller.value == 0.0) {
+                  _controller.forward();
+                }
+              }
+            : null,
+        onTap: _isEnabled ? _handleTap : null,
+        onTapCancel: _isEnabled ? _handleTapCancel : null,
+        child: _NeoTouchTarget(
+          minSize: widget.minTouchTargetSize,
+          child: RepaintBoundary(
+            child: AnimatedBuilder(
+              animation: _animation,
+              child: staticChild,
+              builder: (context, child) {
+                final t = _animation.value;
+                final pressOffset = baseOffset * t;
+                final currentShadow = baseOffset * (1.0 - t).clamp(0.0, 1.0);
+                // Subtle scale compression (0.97 at peak press) simulating mechanical depression.
+                final scale = 1.0 - (t * 0.03);
+
+                final List<BoxShadow> shadows = [];
+                // Solid crisp neo-brutalist focus rings when focused
+                if (_isFocused) {
+                  shadows.addAll([
+                    BoxShadow(
+                      color: colors.border,
+                      offset: Offset.zero,
+                      spreadRadius: 4.0,
+                      blurRadius: 0,
+                    ),
+                    BoxShadow(
+                      color: accentFocusColor,
+                      offset: Offset.zero,
+                      spreadRadius: 2.5,
+                      blurRadius: 0,
+                    ),
+                  ]);
+                }
+                if (hasShadow) {
+                  shadows.add(
+                    BoxShadow(
+                      color: resolvedShadowColor,
+                      offset: currentShadow,
+                      blurRadius: 0,
+                      spreadRadius: 0,
+                    ),
+                  );
+                }
+
+                return Transform.translate(
+                  offset: pressOffset,
+                  child: Transform.scale(
+                    scale: scale,
+                    child: Container(
+                      padding: widget.padding,
+                      decoration: BoxDecoration(
+                        color: widget.color,
+                        borderRadius: resolvedBorderRadius,
+                        border: Border.all(
+                          color: resolvedBorderColor,
+                          width: widget.borderWidth,
+                        ),
+                        boxShadow: shadows.isNotEmpty ? shadows : null,
+                      ),
+                      child: child,
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+        ),
+      ),
+    );
+
+    if (!_isEnabled) {
+      interactive = Opacity(opacity: 0.5, child: interactive);
+    }
 
     return Semantics(
       button: true,
@@ -188,97 +285,7 @@ class _NeoButtonState extends State<NeoButton>
             onInvoke: (_) => _handleActivate(),
           ),
         },
-        child: Opacity(
-          opacity: _isEnabled ? 1.0 : 0.5,
-          child: Listener(
-            behavior: HitTestBehavior.opaque,
-            onPointerDown: _isEnabled ? _onPointerDown : null,
-            onPointerMove: _isEnabled ? _onPointerMove : null,
-            onPointerCancel: _isEnabled ? _onPointerCancel : null,
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTapDown: _isEnabled
-                  ? (_) {
-                      if (!_controller.isAnimating &&
-                          _controller.value == 0.0) {
-                        _controller.forward();
-                      }
-                    }
-                  : null,
-              onTap: _isEnabled ? _handleTap : null,
-              onTapCancel: _isEnabled ? _handleTapCancel : null,
-              child: _NeoTouchTarget(
-                minSize: widget.minTouchTargetSize,
-                child: AnimatedBuilder(
-                  animation: _animation,
-                  builder: (context, child) {
-                    final t = _animation.value;
-                    final pressOffset = baseOffset * t;
-                    final currentShadow =
-                        baseOffset * (1.0 - t).clamp(0.0, 1.0);
-                    // Subtle scale compression (0.97 at peak press) simulating mechanical depression.
-                    final scale = 1.0 - (t * 0.03);
-
-                    final colors = context.appColors;
-                    final List<BoxShadow> shadows = [];
-                    // Solid crisp neo-brutalist focus rings when focused
-                    if (_isFocused) {
-                      shadows.addAll([
-                        BoxShadow(
-                          color: colors.border,
-                          offset: Offset.zero,
-                          spreadRadius: 4.0,
-                          blurRadius: 0,
-                        ),
-                        BoxShadow(
-                          color: accentFocusColor,
-                          offset: Offset.zero,
-                          spreadRadius: 2.5,
-                          blurRadius: 0,
-                        ),
-                      ]);
-                    }
-                    if (hasShadow) {
-                      shadows.add(
-                        BoxShadow(
-                          color: widget.shadowColor ?? colors.shadow,
-                          offset: currentShadow,
-                          blurRadius: 0,
-                          spreadRadius: 0,
-                        ),
-                      );
-                    }
-
-                    return Transform.translate(
-                      offset: pressOffset,
-                      child: Transform.scale(
-                        scale: scale,
-                        child: Container(
-                          padding: widget.padding,
-                          decoration: BoxDecoration(
-                            color: widget.color,
-                            borderRadius:
-                                BorderRadius.circular(widget.borderRadius),
-                            border: Border.all(
-                              color: widget.borderColor ?? colors.border,
-                              width: widget.borderWidth,
-                            ),
-                            boxShadow: shadows.isNotEmpty ? shadows : null,
-                          ),
-                          child: Center(
-                            widthFactor: 1.0,
-                            heightFactor: 1.0,
-                            child: widget.child,
-                          ),
-                        ),
-                      ),
-                    );
-                  },
-                ),
-              ),
-            ),
-          ),
-        ),
+        child: interactive,
       ),
     );
   }

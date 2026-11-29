@@ -107,8 +107,11 @@ class _CollectionGridItemState extends ConsumerState<CollectionGridItem> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    return Opacity(
-      opacity: _isMenuOpen ? 0.0 : 1.0,
+    return Visibility(
+      visible: !_isMenuOpen,
+      maintainState: true,
+      maintainAnimation: true,
+      maintainSize: true,
       child: Container(
         key: _cardKey,
         child: FolderBox(
