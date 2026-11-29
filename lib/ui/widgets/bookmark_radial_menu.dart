@@ -1,10 +1,8 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_gen/gen_l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:save_later/config/app_constants.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../models/bookmark.dart';
@@ -192,8 +190,7 @@ class _RadialMenuOverlayWidgetState extends State<_RadialMenuOverlayWidget>
   late AnimationController _animController;
   late Animation<double> _anim;
   late Animation<double> _scrimAnim;
-
-  int _selectedIndex = -1;
+  final ValueNotifier<int> _selectedIndexNotifier = ValueNotifier<int>(-1);
   bool _isDismissing = false;
 
   final double buttonRadius = 31.0;
@@ -312,20 +309,19 @@ class _RadialMenuOverlayWidgetState extends State<_RadialMenuOverlayWidget>
       }
     }
 
-    if (newSelectedIndex != _selectedIndex) {
+    if (newSelectedIndex != _selectedIndexNotifier.value) {
       if (newSelectedIndex != -1) {
         AppHaptics.selectionClick();
       }
-      setState(() {
-        _selectedIndex = newSelectedIndex;
-      });
+      _selectedIndexNotifier.value = newSelectedIndex;
     }
   }
 
   bool executeSelectedIfAny() {
-    if (_selectedIndex != -1) {
+    final selectedIndex = _selectedIndexNotifier.value;
+    if (selectedIndex != -1) {
       AppHaptics.lightImpact();
-      widget.actions[_selectedIndex].onTap();
+      widget.actions[selectedIndex].onTap();
       return true;
     }
     return false;
@@ -342,6 +338,7 @@ class _RadialMenuOverlayWidgetState extends State<_RadialMenuOverlayWidget>
 
   @override
   void dispose() {
+    _selectedIndexNotifier.dispose();
     _animController.dispose();
     super.dispose();
   }
@@ -351,9 +348,6 @@ class _RadialMenuOverlayWidgetState extends State<_RadialMenuOverlayWidget>
     final selectedLabelFontSize = MediaQuery.textScalerOf(context).scale(
       (MediaQuery.sizeOf(context).width * 0.16).clamp(48.0, 80.0),
     );
-    final selectedLabelColor = _selectedIndex == -1
-        ? Colors.white
-        : widget.actions[_selectedIndex].labelColor ?? Colors.white;
 
     // Tilt angle matches bookmark long press reference (+2.6 deg for right, -2.6 deg for left)
     final tiltAngle = _isRightSide ? 0.045 : -0.045;
@@ -382,12 +376,7 @@ class _RadialMenuOverlayWidgetState extends State<_RadialMenuOverlayWidget>
     final labelAlignmentY =
         ((targetCenterY - screenCenterY) / screenCenterY).clamp(-1.0, 1.0);
 
-    // Render order: unselected buttons first, selected button last so it stays on top
-    final renderOrder = List.generate(widget.actions.length, (i) => i);
-    if (_selectedIndex != -1) {
-      renderOrder.remove(_selectedIndex);
-      renderOrder.add(_selectedIndex);
-    }
+    final cardReplica = RepaintBoundary(child: widget.child);
 
     return PopScope(
       canPop: false,
@@ -400,33 +389,38 @@ class _RadialMenuOverlayWidgetState extends State<_RadialMenuOverlayWidget>
         color: Colors.transparent,
         child: Stack(
           children: [
-            // Background dim
-            GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: () {
-                AppHaptics.lightImpact();
-                dismissAnimated();
-              },
-              child: AnimatedBuilder(
-                animation: _scrimAnim,
-                builder: (c, _) => Container(
-                  color: Colors.black.withValues(
-                    alpha: 0.85 * _scrimAnim.value.clamp(0.0, 1.0),
+            // Background dim (GPU-composited FadeTransition in its own RepaintBoundary)
+            Positioned.fill(
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () {
+                  AppHaptics.lightImpact();
+                  dismissAnimated();
+                },
+                child: RepaintBoundary(
+                  child: FadeTransition(
+                    opacity: _scrimAnim,
+                    child: const ColoredBox(
+                      color: Color(0xD9000000),
+                      child: SizedBox.expand(),
+                    ),
                   ),
                 ),
               ),
             ),
 
             // Action label (upper side for middle bookmarks, center for others)
-            if (_selectedIndex != -1)
-              Positioned.fill(
-                child: Align(
-                  alignment: Alignment(0.0, labelAlignmentY),
-                  child: AnimatedOpacity(
-                    opacity: 1.0,
-                    duration: AppDurations.animationFast,
+            ValueListenableBuilder<int>(
+              valueListenable: _selectedIndexNotifier,
+              builder: (context, selectedIndex, _) {
+                if (selectedIndex == -1) return const SizedBox.shrink();
+                final action = widget.actions[selectedIndex];
+                final selectedLabelColor = action.labelColor ?? Colors.white;
+                return Positioned.fill(
+                  child: Align(
+                    alignment: Alignment(0.0, labelAlignmentY),
                     child: Text(
-                      widget.actions[_selectedIndex].label,
+                      action.label,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       textScaler: TextScaler.noScaling,
@@ -438,115 +432,138 @@ class _RadialMenuOverlayWidgetState extends State<_RadialMenuOverlayWidget>
                       ),
                     ),
                   ),
-                ),
-              ),
-
-            // Elevated card replica with smooth entrance animation and tilt
-            AnimatedBuilder(
-              animation: _anim,
-              builder: (context, _) {
-                return Positioned(
-                  top: widget.cardRect.top,
-                  left: widget.cardRect.left,
-                  width: widget.cardRect.width,
-                  height: widget.cardRect.height,
-                  child: GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: () {
-                      AppHaptics.lightImpact();
-                      dismissAnimated();
-                    },
-                    child: Transform.rotate(
-                      angle: tiltAngle * _anim.value,
-                      child: Transform.scale(
-                        scale: 1.0 + (0.045 * _anim.value),
-                        child: widget.child,
-                      ),
-                    ),
-                  ),
                 );
               },
             ),
 
+            // Elevated card replica with smooth entrance animation and tilt
+            Positioned(
+              top: widget.cardRect.top,
+              left: widget.cardRect.left,
+              width: widget.cardRect.width,
+              height: widget.cardRect.height,
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () {
+                  AppHaptics.lightImpact();
+                  dismissAnimated();
+                },
+                child: AnimatedBuilder(
+                  animation: _anim,
+                  child: cardReplica,
+                  builder: (context, child) {
+                    return Transform.rotate(
+                      angle: tiltAngle * _anim.value,
+                      child: Transform.scale(
+                        scale: 1.0 + (0.045 * _anim.value),
+                        child: child,
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ),
+
             // The 4 circular action bubbles (Open, Pin, Share, Delete)
-            ...renderOrder.map((index) {
-              final action = widget.actions[index];
-              final pos = _buttonPositions[index];
-              final isSelected = index == _selectedIndex;
+            ValueListenableBuilder<int>(
+              valueListenable: _selectedIndexNotifier,
+              builder: (context, selectedIndex, _) {
+                // Render order: unselected buttons first, selected button last so it stays on top
+                final renderOrder = List.generate(widget.actions.length, (i) => i);
+                if (selectedIndex != -1) {
+                  renderOrder.remove(selectedIndex);
+                  renderOrder.add(selectedIndex);
+                }
+                final colors = context.appColors;
+                final isDark = context.isDarkMode;
 
-              return AnimatedBuilder(
-                animation: _anim,
-                builder: (context, _) {
-                  final colors = context.appColors;
-                  final isDark = context.isDarkMode;
-                  final buttonColor = isSelected ? action.color : colors.card;
-                  final iconColor = isSelected
-                      ? Colors.white
-                      : (isDark ? colors.textPrimary : Colors.black);
+                return Stack(
+                  children: renderOrder.map((index) {
+                    final action = widget.actions[index];
+                    final pos = _buttonPositions[index];
+                    final isSelected = index == selectedIndex;
+                    final buttonColor = isSelected ? action.color : colors.card;
+                    final iconColor = isSelected
+                        ? Colors.white
+                        : (isDark ? colors.textPrimary : Colors.black);
 
-                  return Positioned(
-                    left: _origin.dx - buttonRadius,
-                    top: _origin.dy - buttonRadius,
-                    width: buttonRadius * 2,
-                    height: buttonRadius * 2,
-                    child: GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onTap: () {
-                        AppHaptics.lightImpact();
-                        BookmarkRadialMenu.dismiss();
-                        action.onTap();
-                      },
-                      child: Transform(
-                        transform: Matrix4.translationValues(
-                          (pos.dx - _origin.dx) * _anim.value,
-                          (pos.dy - _origin.dy) * _anim.value - (isSelected ? 6.0 : 0.0),
-                          0.0,
-                        )..scale(_anim.value),
-                        child: AnimatedScale(
-                          duration: const Duration(milliseconds: 180),
-                          curve: Curves.easeOutBack,
-                          scale: isSelected ? 1.15 : 1.0,
-                          child: Container(
-                            decoration: BoxDecoration(
-                              color: buttonColor,
-                              shape: BoxShape.circle,
-                              border: Border.all(
-                                color: isDark ? colors.border : Colors.black,
-                                width: 3.0,
-                              ),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: isDark ? colors.shadow : Colors.black,
-                                  offset: const Offset(1.5, 1.5),
-                                  blurRadius: 0,
-                                ),
-                              ],
+                    final bubbleContent = RepaintBoundary(
+                      child: AnimatedScale(
+                        duration: const Duration(milliseconds: 180),
+                        curve: Curves.easeOutBack,
+                        scale: isSelected ? 1.15 : 1.0,
+                        child: Container(
+                          decoration: BoxDecoration(
+                            color: buttonColor,
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: isDark ? colors.border : Colors.black,
+                              width: 3.0,
                             ),
-                            child: Center(
-                              child: Stack(
-                                alignment: Alignment.center,
-                                children: [
-                                  // Transparent standard Icon for widget test finder compatibility
-                                  Opacity(
-                                    opacity: 0.0,
-                                    child: SizedBox(
-                                      width: 26,
-                                      height: 26,
-                                      child: Icon(action.icon),
-                                    ),
-                                  ),
-                                  action.iconBuilder(iconColor, 26.0),
-                                ],
+                            boxShadow: [
+                              BoxShadow(
+                                color: isDark ? colors.shadow : Colors.black,
+                                offset: const Offset(1.5, 1.5),
+                                blurRadius: 0,
                               ),
+                            ],
+                          ),
+                          child: Center(
+                            child: Stack(
+                              alignment: Alignment.center,
+                              children: [
+                                // Transparent standard Icon for widget test finder compatibility
+                                Opacity(
+                                  opacity: 0.0,
+                                  child: SizedBox(
+                                    width: 26,
+                                    height: 26,
+                                    child: Icon(action.icon),
+                                  ),
+                                ),
+                                action.iconBuilder(iconColor, 26.0),
+                              ],
                             ),
                           ),
                         ),
                       ),
-                    ),
-                  );
-                },
-              );
-            }),
+                    );
+
+                    return Positioned(
+                      left: _origin.dx - buttonRadius,
+                      top: _origin.dy - buttonRadius,
+                      width: buttonRadius * 2,
+                      height: buttonRadius * 2,
+                      child: GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: () {
+                          AppHaptics.lightImpact();
+                          BookmarkRadialMenu.dismiss();
+                          action.onTap();
+                        },
+                        child: AnimatedBuilder(
+                          animation: _anim,
+                          child: bubbleContent,
+                          builder: (context, child) {
+                            return Transform.translate(
+                              offset: Offset(
+                                (pos.dx - _origin.dx) * _anim.value,
+                                (pos.dy - _origin.dy) * _anim.value -
+                                    (isSelected ? 6.0 : 0.0),
+                              ),
+                              child: Transform.scale(
+                                scale: _anim.value,
+                                child: child,
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+                    );
+                  }).toList(),
+                );
+              },
+            ),
           ],
         ),
       ),

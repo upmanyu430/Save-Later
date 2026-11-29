@@ -785,29 +785,31 @@ class _ReviewModeScreenState extends ConsumerState<ReviewModeScreen> {
         // Progress Bars
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: AppDimensions.paddingLg),
-          child: ValueListenableBuilder<int>(
-            valueListenable: _currentIndexNotifier,
-            builder: (context, current, _) {
-              return Row(
-                children: List.generate(unreadBookmarks.length, (index) {
-                  return Expanded(
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 260),
-                      curve: emilEaseOut,
-                      height: 8,
-                      margin: EdgeInsets.only(
-                          right: index == unreadBookmarks.length - 1 ? 0 : 6),
-                      decoration: BoxDecoration(
-                        color: index <= current
-                            ? const Color(0xFFFFD166)
-                            : const Color(0xFF333333),
-                        borderRadius: BorderRadius.circular(999),
+          child: RepaintBoundary(
+            child: ValueListenableBuilder<int>(
+              valueListenable: _currentIndexNotifier,
+              builder: (context, current, _) {
+                return Row(
+                  children: List.generate(unreadBookmarks.length, (index) {
+                    return Expanded(
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 260),
+                        curve: emilEaseOut,
+                        height: 8,
+                        margin: EdgeInsets.only(
+                            right: index == unreadBookmarks.length - 1 ? 0 : 6),
+                        decoration: BoxDecoration(
+                          color: index <= current
+                              ? const Color(0xFFFFD166)
+                              : const Color(0xFF333333),
+                          borderRadius: BorderRadius.circular(999),
+                        ),
                       ),
-                    ),
-                  );
-                }),
-              );
-            },
+                    );
+                  }),
+                );
+              },
+            ),
           ),
         ),
 
@@ -827,62 +829,73 @@ class _ReviewModeScreenState extends ConsumerState<ReviewModeScreen> {
                       children: [
                         // Stacked deck visual rendering in proper Z-order
                         Positioned.fill(
-                          child: IgnorePointer(
-                            child: AnimatedBuilder(
-                              animation: _pageController,
-                              builder: (context, _) {
-                                final page = _pageController.hasClients &&
-                                        _pageController.page != null
-                                    ? _pageController.page!
-                                    : currentIndex.toDouble();
-                                final transforms = _calculateCardTransforms(
-                                  page,
-                                  cardWidth,
-                                  unreadBookmarks.length,
-                                );
+                          child: RepaintBoundary(
+                            child: IgnorePointer(
+                              child: AnimatedBuilder(
+                                animation: _pageController,
+                                builder: (context, _) {
+                                  final page = _pageController.hasClients &&
+                                          _pageController.page != null
+                                      ? _pageController.page!
+                                      : currentIndex.toDouble();
+                                  final transforms = _calculateCardTransforms(
+                                    page,
+                                    cardWidth,
+                                    unreadBookmarks.length,
+                                  );
 
-                                return Stack(
-                                  alignment: Alignment.center,
-                                  clipBehavior: Clip.none,
-                                  children: transforms.map((data) {
-                                    final matrix = Matrix4.identity()
-                                      ..translate(data.dx, 0.0)
-                                      ..rotateZ(data.angle)
-                                      ..scale(data.scale, data.scale);
+                                  return Stack(
+                                    alignment: Alignment.center,
+                                    clipBehavior: Clip.none,
+                                    children: transforms.map((data) {
+                                      final matrix = Matrix4.identity()
+                                        ..translate(data.dx, 0.0)
+                                        ..rotateZ(data.angle)
+                                        ..scale(data.scale, data.scale);
 
-                                    return Transform(
-                                      key: ValueKey<int>(data.index),
-                                      transform: matrix,
-                                      alignment: Alignment.center,
-                                      child: SizedBox(
-                                        width: cardWidth,
-                                        height: cardHeight,
-                                        child: Stack(
-                                          fit: StackFit.expand,
-                                          children: [
-                                            _getCardWidget(
-                                              unreadBookmarks[data.index],
-                                              cardWidth,
-                                              cardHeight,
-                                            ),
-                                            if (data.dim > 0.001)
-                                              Positioned.fill(
-                                                child: IgnorePointer(
-                                                  child: DecoratedBox(
-                                                    decoration: BoxDecoration(
-                                                      color: Colors.black.withValues(alpha: data.dim),
-                                                      borderRadius: BorderRadius.circular(26),
+                                      return Transform(
+                                        key: ValueKey<int>(data.index),
+                                        transform: matrix,
+                                        alignment: Alignment.center,
+                                        child: RepaintBoundary(
+                                          child: SizedBox(
+                                            width: cardWidth,
+                                            height: cardHeight,
+                                            child: Stack(
+                                              fit: StackFit.expand,
+                                              children: [
+                                                _getCardWidget(
+                                                  unreadBookmarks[data.index],
+                                                  cardWidth,
+                                                  cardHeight,
+                                                ),
+                                                if (data.dim > 0.001)
+                                                  Positioned.fill(
+                                                    child: IgnorePointer(
+                                                      child: FadeTransition(
+                                                        opacity: AlwaysStoppedAnimation<double>(
+                                                          data.dim,
+                                                        ),
+                                                        child: const DecoratedBox(
+                                                          decoration: BoxDecoration(
+                                                            color: Colors.black,
+                                                            borderRadius: BorderRadius.all(
+                                                              Radius.circular(26),
+                                                            ),
+                                                          ),
+                                                        ),
+                                                      ),
                                                     ),
                                                   ),
-                                                ),
-                                              ),
-                                          ],
+                                              ],
+                                            ),
+                                          ),
                                         ),
-                                      ),
-                                    );
-                                  }).toList(),
-                                );
-                              },
+                                      );
+                                    }).toList(),
+                                  );
+                                },
+                              ),
                             ),
                           ),
                         ),

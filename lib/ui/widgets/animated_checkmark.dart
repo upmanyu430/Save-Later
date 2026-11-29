@@ -14,24 +14,21 @@ class AnimatedCheckmark extends StatelessWidget {
     this.size = 18.0,
   });
 
+  static const _ClampedOpacityAnimatable _opacityAnimatable =
+      _ClampedOpacityAnimatable();
+
   @override
   Widget build(BuildContext context) {
     return AnimatedSwitcher(
       duration: const Duration(milliseconds: 220),
       reverseDuration: const Duration(milliseconds: 150),
+      switchInCurve: Curves.easeOutBack,
+      switchOutCurve: Curves.easeIn,
       transitionBuilder: (child, animation) {
         return ScaleTransition(
-          scale: CurvedAnimation(
-            parent: animation,
-            curve: Curves.easeOutBack,
-            reverseCurve: Curves.easeIn,
-          ),
+          scale: animation,
           child: FadeTransition(
-            opacity: CurvedAnimation(
-              parent: animation,
-              curve: Curves.easeOut,
-              reverseCurve: Curves.easeIn,
-            ),
+            opacity: animation.drive(_opacityAnimatable),
             child: child,
           ),
         );
@@ -46,4 +43,11 @@ class AnimatedCheckmark extends StatelessWidget {
           : const SizedBox.shrink(key: ValueKey('animated_check_none')),
     );
   }
+}
+
+class _ClampedOpacityAnimatable extends Animatable<double> {
+  const _ClampedOpacityAnimatable();
+
+  @override
+  double transform(double t) => t.clamp(0.0, 1.0);
 }

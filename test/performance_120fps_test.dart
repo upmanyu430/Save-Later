@@ -10,9 +10,11 @@ import 'package:save_later/theme/app_theme.dart';
 import 'package:save_later/ui/screens/bookmark_detail_screen.dart';
 import 'package:save_later/ui/screens/search_screen.dart';
 import 'package:save_later/ui/widgets/bookmark_grid_item.dart';
+import 'package:save_later/ui/widgets/empty_collection_view.dart';
 import 'package:save_later/ui/widgets/folder_box.dart';
 import 'package:save_later/ui/widgets/neo_button.dart';
 import 'package:save_later/ui/widgets/neo_pressable.dart';
+import 'package:save_later/ui/widgets/neo_tag_badge.dart';
 
 class _BuildCountProbe extends StatelessWidget {
   final VoidCallback onBuild;
@@ -308,6 +310,168 @@ void main() {
       expect(stats.byCollection[10]?.unread, 1);
       expect(stats.byCollection[20]?.total, 1);
       expect(stats.byCollection[20]?.unread, 1);
+    },
+  );
+
+  testWidgets(
+    'ActionStripButton uses Transform.scale instead of Positioned size animation and isolates with RepaintBoundary',
+    (tester) async {
+      var tapped = false;
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme,
+          home: Scaffold(
+            body: Row(
+              children: [
+                ActionStripButton(
+                  icon: Icons.share_outlined,
+                  label: 'Share',
+                  color: const Color(0xFF7B61FF),
+                  onTap: () => tapped = true,
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+
+      expect(
+        find.ancestor(
+          of: find.text('Share'),
+          matching: find.byType(RepaintBoundary),
+        ),
+        findsWidgets,
+      );
+
+      final gesture =
+          await tester.startGesture(tester.getCenter(find.text('Share')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 30));
+
+      // While pressed, recess bars remain fixed 3dp / 2dp inside Positioned
+      // and animate via Transform.scale rather than changing Positioned size.
+      final positioned = tester
+          .widgetList<Positioned>(
+            find.descendant(
+              of: find.byType(ActionStripButton),
+              matching: find.byType(Positioned),
+            ),
+          )
+          .toList();
+      expect(positioned.length, 2);
+      expect(positioned[0].height, 3.0);
+      expect(positioned[1].width, 2.0);
+
+      await gesture.up();
+      await tester.pumpAndSettle();
+      expect(tapped, isTrue);
+    },
+  );
+
+  testWidgets(
+    'FolderBox keeps LayoutBuilder outside NeoPressable animation ticks',
+    (tester) async {
+      await tester.pumpWidget(
+        _wrapWithLocalizations(
+          Scaffold(
+            body: Center(
+              child: SizedBox(
+                width: 180,
+                height: 160,
+                child: FolderBox(
+                  title: 'Perf',
+                  itemCountText: '3 items',
+                  folderColor: AppTheme.accent,
+                  onTap: () {},
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // LayoutBuilder must wrap NeoPressable, not sit inside NeoPressable.
+      expect(
+        find.descendant(
+          of: find.byType(NeoPressable),
+          matching: find.byType(LayoutBuilder),
+        ),
+        findsNothing,
+      );
+    },
+  );
+
+  testWidgets(
+    'NeoTagBadge isolates press translation with RepaintBoundary and keeps label subtree constant',
+    (tester) async {
+      var tapped = false;
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme,
+          home: Scaffold(
+            body: Center(
+              child: NeoTagBadge(
+                name: 'perf',
+                count: 9,
+                onTap: () => tapped = true,
+              ),
+            ),
+          ),
+        ),
+      );
+
+      final textBefore = tester.widget<Text>(find.text('#perf'));
+      final gesture =
+          await tester.startGesture(tester.getCenter(find.text('#perf')));
+      for (var i = 0; i < 6; i++) {
+        await tester.pump(const Duration(microseconds: 8333));
+      }
+      expect(identical(tester.widget<Text>(find.text('#perf')), textBefore), isTrue);
+      expect(
+        find.ancestor(
+          of: find.text('#perf'),
+          matching: find.byType(RepaintBoundary),
+        ),
+        findsWidgets,
+      );
+
+      await gesture.up();
+      await tester.pumpAndSettle();
+      expect(tapped, isTrue);
+    },
+  );
+
+  testWidgets(
+    'EmptyFolderGraphic animates without Opacity saveLayer widget',
+    (tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: Center(
+              child: EmptyFolderGraphic(animate: true),
+            ),
+          ),
+        ),
+      );
+
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(
+        find.descendant(
+          of: find.byType(EmptyFolderGraphic),
+          matching: find.byType(Opacity),
+        ),
+        findsNothing,
+      );
+      expect(
+        find.descendant(
+          of: find.byType(EmptyFolderGraphic),
+          matching: find.byType(RepaintBoundary),
+        ),
+        findsOneWidget,
+      );
+
+      await tester.pumpAndSettle();
     },
   );
 }

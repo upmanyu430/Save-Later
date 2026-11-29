@@ -1,10 +1,8 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_gen/gen_l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:save_later/config/app_constants.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../models/collection.dart';
@@ -189,8 +187,7 @@ class _CollectionRadialMenuOverlayWidgetState
   late AnimationController _animController;
   late Animation<double> _anim;
   late Animation<double> _scrimAnim;
-
-  int _selectedIndex = -1;
+  final ValueNotifier<int> _selectedIndexNotifier = ValueNotifier<int>(-1);
   bool _isDismissing = false;
 
   final double buttonRadius = 31.0;
@@ -305,20 +302,19 @@ class _CollectionRadialMenuOverlayWidgetState
       }
     }
 
-    if (newSelectedIndex != _selectedIndex) {
+    if (newSelectedIndex != _selectedIndexNotifier.value) {
       if (newSelectedIndex != -1) {
         AppHaptics.selectionClick();
       }
-      setState(() {
-        _selectedIndex = newSelectedIndex;
-      });
+      _selectedIndexNotifier.value = newSelectedIndex;
     }
   }
 
   VoidCallback? takeSelectedAction() {
-    if (_selectedIndex != -1) {
+    final selectedIndex = _selectedIndexNotifier.value;
+    if (selectedIndex != -1) {
       AppHaptics.lightImpact();
-      return widget.actions[_selectedIndex].onTap;
+      return widget.actions[selectedIndex].onTap;
     }
     return null;
   }
@@ -334,6 +330,7 @@ class _CollectionRadialMenuOverlayWidgetState
 
   @override
   void dispose() {
+    _selectedIndexNotifier.dispose();
     _animController.dispose();
     super.dispose();
   }
@@ -343,9 +340,6 @@ class _CollectionRadialMenuOverlayWidgetState
     final selectedLabelFontSize = MediaQuery.textScalerOf(context).scale(
       (MediaQuery.sizeOf(context).width * 0.16).clamp(48.0, 80.0),
     );
-    final selectedLabelColor = _selectedIndex == -1
-        ? Colors.white
-        : widget.actions[_selectedIndex].labelColor ?? Colors.white;
 
     // Tilt angle matches bookmarks long press aesthetic (+2.6 deg for right side, -2.6 deg for left)
     final tiltAngle = _isRightSide ? 0.045 : -0.045;
@@ -374,6 +368,8 @@ class _CollectionRadialMenuOverlayWidgetState
     final labelAlignmentY =
         ((targetCenterY - screenCenterY) / screenCenterY).clamp(-1.0, 1.0);
 
+    final cardReplica = RepaintBoundary(child: widget.child);
+
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
@@ -385,33 +381,38 @@ class _CollectionRadialMenuOverlayWidgetState
         color: Colors.transparent,
         child: Stack(
           children: [
-            // Background dim
-            GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: () {
-                AppHaptics.lightImpact();
-                dismissAnimated();
-              },
-              child: AnimatedBuilder(
-                animation: _scrimAnim,
-                builder: (c, _) => Container(
-                  color: Colors.black.withValues(
-                    alpha: 0.85 * _scrimAnim.value.clamp(0.0, 1.0),
+            // Background dim (GPU-composited FadeTransition in its own RepaintBoundary)
+            Positioned.fill(
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () {
+                  AppHaptics.lightImpact();
+                  dismissAnimated();
+                },
+                child: RepaintBoundary(
+                  child: FadeTransition(
+                    opacity: _scrimAnim,
+                    child: const ColoredBox(
+                      color: Color(0xD9000000),
+                      child: SizedBox.expand(),
+                    ),
                   ),
                 ),
               ),
             ),
 
             // Action label (upper side for middle collections, center for others)
-            if (_selectedIndex != -1)
-              Positioned.fill(
-                child: Align(
-                  alignment: Alignment(0.0, labelAlignmentY),
-                  child: AnimatedOpacity(
-                    opacity: 1.0,
-                    duration: AppDurations.animationFast,
+            ValueListenableBuilder<int>(
+              valueListenable: _selectedIndexNotifier,
+              builder: (context, selectedIndex, _) {
+                if (selectedIndex == -1) return const SizedBox.shrink();
+                final action = widget.actions[selectedIndex];
+                final selectedLabelColor = action.labelColor ?? Colors.white;
+                return Positioned.fill(
+                  child: Align(
+                    alignment: Alignment(0.0, labelAlignmentY),
                     child: Text(
-                      widget.actions[_selectedIndex].label,
+                      action.label,
                       textScaler: TextScaler.noScaling,
                       style: TextStyle(
                         color: selectedLabelColor,
@@ -421,112 +422,125 @@ class _CollectionRadialMenuOverlayWidgetState
                       ),
                     ),
                   ),
-                ),
-              ),
+                );
+              },
+            ),
 
             // Elevated card replica with smooth entrance animation and tilt matching bookmarks
-            AnimatedBuilder(
-              animation: _anim,
-              builder: (context, _) {
-                return Positioned(
-                  top: widget.cardRect.top,
-                  left: widget.cardRect.left,
-                  width: widget.cardRect.width,
-                  height: widget.cardRect.height,
-                  child: GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: () {
-                      AppHaptics.lightImpact();
-                      dismissAnimated();
-                    },
-                    child: Transform.rotate(
+            Positioned(
+              top: widget.cardRect.top,
+              left: widget.cardRect.left,
+              width: widget.cardRect.width,
+              height: widget.cardRect.height,
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () {
+                  AppHaptics.lightImpact();
+                  dismissAnimated();
+                },
+                child: AnimatedBuilder(
+                  animation: _anim,
+                  child: cardReplica,
+                  builder: (context, child) {
+                    return Transform.rotate(
                       angle: tiltAngle * _anim.value,
                       child: Transform.scale(
                         scale: 1.0 + (0.045 * _anim.value),
-                        child: widget.child,
+                        child: child,
                       ),
-                    ),
-                  ),
-                );
-              },
+                    );
+                  },
+                ),
+              ),
             ),
 
             // The 3 circular action bubbles (Pencil, Share, Delete in precise tangent z-order)
             ...List.generate(widget.actions.length, (index) {
               final action = widget.actions[index];
               final pos = _buttonPositions[index];
-              final isSelected = index == _selectedIndex;
 
-              return AnimatedBuilder(
-                animation: _anim,
-                builder: (context, _) {
-                  final colors = context.appColors;
-                  final isDark = context.isDarkMode;
-                  final buttonColor = isSelected ? action.color : colors.card;
-                  final iconColor = isSelected
-                      ? Colors.white
-                      : (isDark ? colors.textPrimary : Colors.black);
+              return Positioned(
+                left: _origin.dx - buttonRadius,
+                top: _origin.dy - buttonRadius,
+                width: buttonRadius * 2,
+                height: buttonRadius * 2,
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () {
+                    AppHaptics.lightImpact();
+                    CollectionRadialMenu.dismiss();
+                    action.onTap();
+                  },
+                  child: AnimatedBuilder(
+                    animation: _anim,
+                    child: ValueListenableBuilder<int>(
+                      valueListenable: _selectedIndexNotifier,
+                      builder: (context, selectedIndex, _) {
+                        final colors = context.appColors;
+                        final isDark = context.isDarkMode;
+                        final isSelected = index == selectedIndex;
+                        final buttonColor =
+                            isSelected ? action.color : colors.card;
+                        final iconColor = isSelected
+                            ? Colors.white
+                            : (isDark ? colors.textPrimary : Colors.black);
 
-                  return Positioned(
-                    left: _origin.dx - buttonRadius,
-                    top: _origin.dy - buttonRadius,
-                    width: buttonRadius * 2,
-                    height: buttonRadius * 2,
-                    child: GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onTap: () {
-                        AppHaptics.lightImpact();
-                        CollectionRadialMenu.dismiss();
-                        action.onTap();
-                      },
-                      child: Transform(
-                        transform: Matrix4.translationValues(
-                          (pos.dx - _origin.dx) * _anim.value,
-                          (pos.dy - _origin.dy) * _anim.value,
-                          0.0,
-                        )..scale(_anim.value),
-                        child: AnimatedScale(
-                          duration: const Duration(milliseconds: 140),
-                          curve: const Cubic(0.23, 1.0, 0.32, 1.0),
-                          scale: isSelected ? 1.15 : 1.0,
-                          child: Container(
-                            decoration: BoxDecoration(
-                              color: buttonColor,
-                              shape: BoxShape.circle,
-                              border: Border.all(
-                                color: isDark ? colors.border : Colors.black,
-                                width: 3.0,
-                              ),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: isDark ? colors.shadow : Colors.black,
-                                  offset: const Offset(1.5, 1.5),
-                                  blurRadius: 0,
+                        return RepaintBoundary(
+                          child: AnimatedScale(
+                            duration: const Duration(milliseconds: 140),
+                            curve: const Cubic(0.23, 1.0, 0.32, 1.0),
+                            scale: isSelected ? 1.15 : 1.0,
+                            child: Container(
+                              decoration: BoxDecoration(
+                                color: buttonColor,
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: isDark ? colors.border : Colors.black,
+                                  width: 3.0,
                                 ),
-                              ],
-                            ),
-                            child: Center(
-                              child: Stack(
-                                alignment: Alignment.center,
-                                children: [
-                                  Opacity(
-                                    opacity: 0.0,
-                                    child: SizedBox(
-                                      width: 26,
-                                      height: 26,
-                                      child: Icon(action.icon),
-                                    ),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: isDark ? colors.shadow : Colors.black,
+                                    offset: const Offset(1.5, 1.5),
+                                    blurRadius: 0,
                                   ),
-                                  action.iconBuilder(iconColor, 26.0),
                                 ],
+                              ),
+                              child: Center(
+                                child: Stack(
+                                  alignment: Alignment.center,
+                                  children: [
+                                    Opacity(
+                                      opacity: 0.0,
+                                      child: SizedBox(
+                                        width: 26,
+                                        height: 26,
+                                        child: Icon(action.icon),
+                                      ),
+                                    ),
+                                    action.iconBuilder(iconColor, 26.0),
+                                  ],
+                                ),
                               ),
                             ),
                           ),
-                        ),
-                      ),
+                        );
+                      },
                     ),
-                  );
-                },
+                    builder: (context, child) {
+                      return Transform.translate(
+                        offset: Offset(
+                          (pos.dx - _origin.dx) * _anim.value,
+                          (pos.dy - _origin.dy) * _anim.value,
+                        ),
+                        child: Transform.scale(
+                          scale: _anim.value,
+                          child: child,
+                        ),
+                      );
+                    },
+                  ),
+                ),
               );
             }),
           ],
