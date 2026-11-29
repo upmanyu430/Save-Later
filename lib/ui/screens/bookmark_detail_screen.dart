@@ -1093,10 +1093,10 @@ class _BookmarkDetailScreenState extends ConsumerState<BookmarkDetailScreen> {
                               padding: const EdgeInsets.symmetric(vertical: 13),
                               child: Text(
                                 AppLocalizations.of(context)!.refresh,
-                                style: TextStyle(
+                                style: const TextStyle(
                                   fontSize: 16,
                                   fontWeight: FontWeight.w900,
-                                  color: colors.onAccent,
+                                  color: Colors.white,
                                   letterSpacing: 0.3,
                                 ),
                               ),
