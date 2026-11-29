@@ -176,7 +176,7 @@ void main() {
     );
   });
 
-  testWidgets('ShareSaveModal unselected folder options have no gray outline', (tester) async {
+  testWidgets('ShareSaveModal unselected folder options match MoveToCollectionModal pill styling', (tester) async {
     final repo = _MockRepo();
     final col1 = BookmarkCollection()
       ..id = 3
@@ -206,11 +206,14 @@ void main() {
 
     final colFinder = find.byKey(const ValueKey('share_modal_collection_3'));
     expect(colFinder, findsOneWidget);
-    final colContainer = tester.widget<Container>(
-      find.descendant(of: colFinder, matching: find.byType(Container)).first,
-    );
+    final colContainerFinder =
+        find.descendant(of: colFinder, matching: find.byType(Container)).first;
+    final colContainer = tester.widget<Container>(colContainerFinder);
+    expect(tester.getSize(colContainerFinder).height, equals(52.0));
     final unselectedDec = colContainer.decoration as BoxDecoration;
-    expect(unselectedDec.color, Colors.white);
-    expect((unselectedDec.border as Border).top.color, Colors.transparent);
+    expect(unselectedDec.color, const Color(0xFFF0F0F0));
+    expect(unselectedDec.borderRadius, BorderRadius.circular(26));
+    expect((unselectedDec.border as Border).top.color, const Color(0xFFE6E1DA));
+    expect((unselectedDec.border as Border).top.width, 1.0);
   });
 }

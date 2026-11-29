@@ -125,13 +125,15 @@ void main() {
     // Verify Shared URL
     expect(find.text('https://flutter.dev/sharing'), findsOneWidget);
 
-    // Verify Pin tile initially unselected (white background)
+    // Verify Pin tile initially unselected (subtle surface background & pill radius)
     expect(find.text('Pin this link'), findsOneWidget);
     final pinRowFinder = find.byKey(const ValueKey('share_modal_pin_row'));
     final unselectedPinContainer = tester.widget<Container>(
       find.descendant(of: pinRowFinder, matching: find.byType(Container)).first,
     );
-    expect((unselectedPinContainer.decoration as BoxDecoration).color, Colors.white);
+    final unselectedPinDec = unselectedPinContainer.decoration as BoxDecoration;
+    expect(unselectedPinDec.color, AppColors.light.surfaceSubtle);
+    expect(unselectedPinDec.borderRadius, BorderRadius.circular(26));
 
     // Verify Unsorted is selected by default
     expect(find.text('Save to "Unsorted"'), findsOneWidget);

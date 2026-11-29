@@ -130,11 +130,11 @@ class _ShareSaveModalState extends ConsumerState<ShareSaveModal> {
 
   BoxDecoration _optionDecoration(AppColors colors, bool isSelected) {
     return BoxDecoration(
-      color: isSelected ? colors.selectedSurface : colors.card,
-      borderRadius: BorderRadius.circular(10),
+      color: isSelected ? colors.selectedSurface : colors.surfaceSubtle,
+      borderRadius: BorderRadius.circular(26),
       border: Border.all(
-        color: isSelected ? colors.selectedBorder : Colors.transparent,
-        width: 1.5,
+        color: isSelected ? colors.selectedBorder : colors.divider,
+        width: isSelected ? 2.0 : 1.0,
       ),
     );
   }
@@ -157,6 +157,7 @@ class _ShareSaveModalState extends ConsumerState<ShareSaveModal> {
       child: Tooltip(
         message: l10n?.unsorted ?? 'Unsorted',
         child: Container(
+          constraints: const BoxConstraints(minHeight: 52),
           margin: const EdgeInsets.symmetric(
               horizontal: AppDimensions.modalFolderOptionHorizontalMargin),
           padding: const EdgeInsets.symmetric(
@@ -170,7 +171,7 @@ class _ShareSaveModalState extends ConsumerState<ShareSaveModal> {
                 height: AppDimensions.modalFolderOptionIconBoxSize,
                 decoration: BoxDecoration(
                   color: colors.surfaceSubtle,
-                  borderRadius: BorderRadius.circular(6),
+                  borderRadius: BorderRadius.circular(10),
                   border: Border.all(
                     color: colors.border,
                     width: 1.8,
@@ -253,53 +254,65 @@ class _ShareSaveModalState extends ConsumerState<ShareSaveModal> {
                             children: [
                               const SizedBox(height: 6),
                               // Header Row: Title & Create Collection Button
-                              Row(
-                                mainAxisAlignment:
-                                    MainAxisAlignment.spaceBetween,
-                                children: [
-                                  Expanded(
-                                    child: Text(
-                                      'Save to Save Later',
-                                      style: TextStyle(
-                                        fontSize: 20,
-                                        fontWeight: FontWeight.w900,
-                                        color: colors.textPrimary,
-                                        letterSpacing: -0.3,
-                                      ),
-                                      overflow: TextOverflow.ellipsis,
-                                    ),
-                                  ),
-                                  const SizedBox(
-                                      width: AppDimensions.paddingSm),
-                                  SizedBox(
-                                    width: AppDimensions.dialogHeaderButtonSize,
-                                    height: AppDimensions.dialogHeaderButtonSize,
-                                    child: NeoButton(
-                                      onPressed: _openCreateCollection,
-                                      padding: EdgeInsets.zero,
-                                      color: colors.card,
-                                      borderRadius: AppDimensions.radiusMd,
-                                      borderWidth: AppDimensions.borderWidthMd,
-                                      child: Icon(
-                                        Icons.create_new_folder_outlined,
-                                        size: AppDimensions.dialogHeaderIconSize,
-                                        color: colors.textPrimary,
+                              Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: AppDimensions
+                                      .modalFolderOptionHorizontalMargin,
+                                ),
+                                child: Row(
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    Expanded(
+                                      child: Text(
+                                        'Save to Save Later',
+                                        style: TextStyle(
+                                          fontSize: 20,
+                                          fontWeight: FontWeight.w900,
+                                          color: colors.textPrimary,
+                                          letterSpacing: -0.3,
+                                        ),
+                                        overflow: TextOverflow.ellipsis,
                                       ),
                                     ),
-                                  ),
-                                ],
+                                    const SizedBox(
+                                        width: AppDimensions.paddingSm),
+                                    SizedBox(
+                                      width: AppDimensions.dialogHeaderButtonSize,
+                                      height: AppDimensions.dialogHeaderButtonSize,
+                                      child: NeoButton(
+                                        onPressed: _openCreateCollection,
+                                        padding: EdgeInsets.zero,
+                                        color: colors.card,
+                                        borderRadius: AppDimensions.radiusMd,
+                                        borderWidth: AppDimensions.borderWidthMd,
+                                        child: Icon(
+                                          Icons.create_new_folder_outlined,
+                                          size: AppDimensions.dialogHeaderIconSize,
+                                          color: colors.textPrimary,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
                               ),
                         const SizedBox(height: 6),
 
                         // Shared URL Text
-                        Text(
-                          widget.url,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w500,
-                            color: colors.textSecondary,
+                        Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal:
+                                AppDimensions.modalFolderOptionHorizontalMargin,
+                          ),
+                          child: Text(
+                            widget.url,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w500,
+                              color: colors.textSecondary,
+                            ),
                           ),
                         ),
                         const SizedBox(height: 12),
@@ -315,6 +328,7 @@ class _ShareSaveModalState extends ConsumerState<ShareSaveModal> {
                             });
                           },
                           child: Container(
+                            constraints: const BoxConstraints(minHeight: 52),
                             margin: const EdgeInsets.symmetric(
                                 horizontal: AppDimensions.modalFolderOptionHorizontalMargin),
                             padding: const EdgeInsets.symmetric(
@@ -394,25 +408,33 @@ class _ShareSaveModalState extends ConsumerState<ShareSaveModal> {
                                     child: Tooltip(
                                       message: col.name,
                                       child: Container(
-                                      margin: const EdgeInsets.symmetric(
-                                          horizontal: AppDimensions.modalFolderOptionHorizontalMargin),
-                                      padding: const EdgeInsets.symmetric(
-                                          horizontal: 14,
-                                          vertical: AppDimensions.modalFolderOptionVerticalPadding),
-                                      decoration: _optionDecoration(colors, isSelected),
-                                      child: Row(
-                                        children: [
-                                          Container(
-                                            width: AppDimensions.modalFolderOptionIconBoxSize,
-                                            height: AppDimensions.modalFolderOptionIconBoxSize,
-                                            decoration: BoxDecoration(
-                                              color: col.color,
-                                              borderRadius: BorderRadius.circular(6),
-                                              border: Border.all(
-                                                color: colors.border,
-                                                width: 1.8,
+                                        constraints:
+                                            const BoxConstraints(minHeight: 52),
+                                        margin: const EdgeInsets.symmetric(
+                                            horizontal: AppDimensions
+                                                .modalFolderOptionHorizontalMargin),
+                                        padding: const EdgeInsets.symmetric(
+                                            horizontal: 14,
+                                            vertical: AppDimensions
+                                                .modalFolderOptionVerticalPadding),
+                                        decoration:
+                                            _optionDecoration(colors, isSelected),
+                                        child: Row(
+                                          children: [
+                                            Container(
+                                              width: AppDimensions
+                                                  .modalFolderOptionIconBoxSize,
+                                              height: AppDimensions
+                                                  .modalFolderOptionIconBoxSize,
+                                              decoration: BoxDecoration(
+                                                color: col.color,
+                                                borderRadius:
+                                                    BorderRadius.circular(10),
+                                                border: Border.all(
+                                                  color: colors.border,
+                                                  width: 1.8,
+                                                ),
                                               ),
-                                            ),
                                             child: Icon(
                                               storedIcon(
                                                 col.iconCodePoint,
@@ -503,9 +525,9 @@ class _ShareSaveModalState extends ConsumerState<ShareSaveModal> {
                   ),
                   Padding(
                     padding: EdgeInsets.fromLTRB(
-                      18.0,
+                      18.0 + AppDimensions.modalFolderOptionHorizontalMargin,
                       0.0,
-                      18.0,
+                      18.0 + AppDimensions.modalFolderOptionHorizontalMargin,
                       AppDimensions.modalActionButtonBottomPadding +
                           MediaQuery.paddingOf(context).bottom,
                     ),
