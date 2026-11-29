@@ -1687,73 +1687,52 @@ class _AddTagSheetState extends ConsumerState<_AddTagSheet>
     final allTagsAsync = ref.watch(allTagsProvider);
     final existingTags = allTagsAsync.value ?? [];
 
-    final sheetCard = Container(
-      clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        color: colors.card,
-        borderRadius: BorderRadius.circular(28),
-        border: Border.all(color: colors.border, width: 2.5),
-        boxShadow: [
-          BoxShadow(
-            color: colors.shadow,
-            offset: const Offset(2.8, 2.8),
-            blurRadius: 0,
-            spreadRadius: 0,
+    final sheetContent = Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        // Top Grab Handle
+        Center(
+          child: Container(
+            width: 48,
+            height: 4,
+            margin: const EdgeInsets.only(bottom: 16),
+            decoration: BoxDecoration(
+              color: colors.border,
+              borderRadius: BorderRadius.circular(2),
+            ),
           ),
-        ],
-      ),
-      child: Material(
-        type: MaterialType.transparency,
-        child: RepaintBoundary(
-          child: SingleChildScrollView(
-            controller: _scrollController,
-            padding: const EdgeInsets.fromLTRB(18.0, 14.0, 18.0, 18.0),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                // Top Grab Handle
-                Center(
-                  child: Container(
-                    width: 48,
-                    height: 4,
-                    margin: const EdgeInsets.only(bottom: 16),
-                    decoration: BoxDecoration(
-                      color: colors.border,
-                      borderRadius: BorderRadius.circular(2),
-                    ),
-                  ),
-                ),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      l10n.addTag,
-                      style: TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.w900,
-                        color: colors.textPrimary,
-                        letterSpacing: -0.3,
-                      ),
-                    ),
-                    SizedBox(
-                      width: AppDimensions.dialogHeaderButtonSize,
-                      height: AppDimensions.dialogHeaderButtonSize,
-                      child: NeoButton(
-                        onPressed: () => dismissAppModalSheet(context),
-                        padding: EdgeInsets.zero,
-                        color: colors.card,
-                        borderRadius: AppDimensions.radiusSm,
-                        borderWidth: 2,
-                        child: Icon(Icons.close,
-                            size: 18, color: colors.textPrimary),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: AppDimensions.paddingLg),
-                RepaintBoundary(
-                  child: TextField(
+        ),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              l10n.addTag,
+              style: TextStyle(
+                fontSize: 20,
+                fontWeight: FontWeight.w900,
+                color: colors.textPrimary,
+                letterSpacing: -0.3,
+              ),
+            ),
+            SizedBox(
+              width: AppDimensions.dialogHeaderButtonSize,
+              height: AppDimensions.dialogHeaderButtonSize,
+              child: NeoButton(
+                onPressed: () => dismissAppModalSheet(context),
+                padding: EdgeInsets.zero,
+                color: colors.card,
+                borderRadius: AppDimensions.radiusSm,
+                borderWidth: 2,
+                child: Icon(Icons.close,
+                    size: 18, color: colors.textPrimary),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: AppDimensions.paddingLg),
+        RepaintBoundary(
+          child: TextField(
                     controller: _controller,
                     focusNode: _tagFocusNode,
                     textInputAction: TextInputAction.done,
@@ -2050,26 +2029,39 @@ class _AddTagSheetState extends ConsumerState<_AddTagSheet>
                         },
                       ),
                     ],
-                  ),
-                ),
-              ),
-            ),
-          );
+                  );
 
     return AppModalKeyboardLift(
-      horizontalPadding: 16.0,
-      child: AppModalImeBuilder(
-        child: sheetCard,
-        builder: (cardContext, bottomInset, safeBottom, child) {
-          final idleBottom = 16.0 + safeBottom;
-          final effectiveBottom =
-              (idleBottom - bottomInset).clamp(12.0, idleBottom);
+      child: Container(
+        clipBehavior: Clip.antiAlias,
+        decoration: BoxDecoration(
+          color: colors.card,
+          borderRadius: BorderRadius.circular(55),
+          border: Border.all(color: colors.border, width: 2.5),
+        ),
+        child: Material(
+          type: MaterialType.transparency,
+          child: RepaintBoundary(
+            child: AppModalImeBuilder(
+              child: sheetContent,
+              builder: (scrollContext, bottomInset, safeBottom, child) {
+                final bottomPadding =
+                    bottomInset > 0 ? 18.0 : 20.0 + safeBottom;
 
-          return Padding(
-            padding: EdgeInsets.only(bottom: effectiveBottom),
-            child: child,
-          );
-        },
+                return SingleChildScrollView(
+                  controller: _scrollController,
+                  padding: EdgeInsets.fromLTRB(
+                    20.0,
+                    14.0,
+                    20.0,
+                    bottomPadding,
+                  ),
+                  child: child,
+                );
+              },
+            ),
+          ),
+        ),
       ),
     );
   }
