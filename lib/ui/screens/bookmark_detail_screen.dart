@@ -742,6 +742,8 @@ class _BookmarkDetailScreenState extends ConsumerState<BookmarkDetailScreen> {
                             ...bookmark.tags.map((tag) => ConstrainedBox(
                                   constraints: const BoxConstraints(minHeight: 44),
                                   child: Center(
+                                    widthFactor: 1.0,
+                                    heightFactor: 1.0,
                                     child: GestureDetector(
                                       behavior: HitTestBehavior.opaque,
                                       onLongPress: () => _confirmRemoveTag(tag),
@@ -2080,6 +2082,8 @@ class _TagAddButton extends StatelessWidget {
     return ConstrainedBox(
       constraints: const BoxConstraints(minHeight: 44, minWidth: 44),
       child: Center(
+        widthFactor: 1.0,
+        heightFactor: 1.0,
         child: NeoPressable(
           onTap: onPressed,
           shadowOffset: 2.0,
