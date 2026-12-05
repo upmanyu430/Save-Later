@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_gen/gen_l10n/app_localizations.dart';
 import '../../theme/app_theme.dart';
-import '../widgets/neo_box.dart';
 import '../widgets/neo_button.dart';
 import 'package:save_later/config/app_constants.dart';
 
@@ -18,58 +17,62 @@ void showNoUrlDialog(BuildContext context) {
       return GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: () => Navigator.of(context).pop(),
-        child: Dialog(
-          backgroundColor: Colors.transparent,
-          elevation: 0,
+        child: Center(
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTap: () {},
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: AppDimensions.maxDialogWidth),
-              child: Builder(
-                builder: (dialogContext) {
-                  final colors = dialogContext.appColors;
-                  return NeoBox(
-                    padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
-                    borderRadius: AppDimensions.radiusMd,
-                    borderWidth: 3,
-                    shadowOffset: 2.8,
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(Icons.error_outline, color: Color(0xFFF9A826), size: 48), // Accent/Orange color
-                        const SizedBox(height: 20),
-                        Text(
-                          l10n.noUrl,
-                          style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: colors.textPrimary),
-                          textAlign: TextAlign.center,
-                        ),
-                        const SizedBox(height: 12),
-                        Text(
-                          l10n.pleaseEnterLinkToSave,
-                          style: TextStyle(fontSize: 15, color: colors.textSecondary),
-                          textAlign: TextAlign.center,
-                        ),
-                        const SizedBox(height: AppDimensions.paddingXxl),
-                        SizedBox(
-                          width: double.infinity,
-                          child: NeoButton(
+            child: Material(
+              color: Colors.transparent,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: AppDimensions.maxDialogWidth),
+                child: Builder(
+                  builder: (dialogContext) {
+                    final colors = dialogContext.appColors;
+                    return Container(
+                      margin: const EdgeInsets.symmetric(horizontal: 28),
+                      padding: const EdgeInsets.fromLTRB(26, 30, 26, 26),
+                      decoration: BoxDecoration(
+                        color: colors.card,
+                        borderRadius: BorderRadius.circular(55),
+                        border: Border.all(color: colors.border, width: 2.5),
+                      ),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          const Icon(Icons.error_outline, color: Color(0xFFF9A826), size: 48), // Accent/Orange color
+                          const SizedBox(height: 18),
+                          Text(
+                            l10n.noUrl,
+                            style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: colors.textPrimary, height: 1.2),
+                            textAlign: TextAlign.center,
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            l10n.pleaseEnterLinkToSave,
+                            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w500, color: colors.textSecondary, height: 1.35),
+                            textAlign: TextAlign.center,
+                          ),
+                          const SizedBox(height: 24),
+                          NeoButton(
                             color: AppTheme.accent,
                             shadowColor: colors.shadow,
-                            borderWidth: AppDimensions.borderWidthMd,
-                            padding: const EdgeInsets.symmetric(vertical: AppDimensions.paddingLg),
+                            borderWidth: 2.5,
+                            borderRadius: 28.0,
+                            shadowOffset: 3.0,
+                            padding: const EdgeInsets.symmetric(vertical: 14),
                             onPressed: () => Navigator.of(context).pop(),
                             child: Text(
                               l10n.ok,
-                              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: colors.onAccent),
+                              style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: colors.onAccent, letterSpacing: 0.5),
                               textAlign: TextAlign.center,
                             ),
                           ),
-                        ),
-                      ],
-                    ),
-                  );
-                },
+                        ],
+                      ),
+                    );
+                  },
+                ),
               ),
             ),
           ),
