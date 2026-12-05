@@ -120,6 +120,7 @@
   "restoreModeMerge": "既存データと統合",
   "restoreModeMergeSubtitle": "現在の項目を残し、重複をスキップします",
   "exportSuccess": "ブックマークをエクスポートしました！",
+  "restoreSuccess": "ライブラリを復元しました！",
   "importSuccess": "{imported} 件をインポートしました（重複 {skipped} 件をスキップ）。",
   "restoreSuccessReplaced": "復元完了: {bookmarks} 件のブックマークと {collections} 件のコレクション。",
   "restoreSuccessMerged": "{bookmarks} 件を統合しました（重複 {skipped} 件をスキップ）。",

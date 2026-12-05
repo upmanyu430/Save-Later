@@ -530,6 +530,10 @@
   "@exportSuccess": {
     "description": "Success message after exporting bookmarks"
   },
+  "restoreSuccess": "Library restored successfully!",
+  "@restoreSuccess": {
+    "description": "Success dialog title after restoring a library backup"
+  },
   "importSuccess": "Imported {imported} bookmarks ({skipped} duplicates skipped).",
   "@importSuccess": {
     "description": "Success message after importing bookmarks",

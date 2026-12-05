@@ -352,8 +352,11 @@ class _BackupRestoreModalState extends ConsumerState<BackupRestoreModal> {
               result.bookmarksRestored,
               result.bookmarksSkipped,
             );
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(message)),
+      AppSuccessDialog.show(
+        context: context,
+        title: l10n.restoreSuccess,
+        message: message,
+        buttonText: l10n.ok,
       );
     } catch (e) {
       if (!mounted) return;

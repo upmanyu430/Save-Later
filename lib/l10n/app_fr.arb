@@ -120,6 +120,7 @@
   "restoreModeMerge": "Fusionner avec l'existant",
   "restoreModeMergeSubtitle": "Conserve les éléments actuels et ignore les doublons",
   "exportSuccess": "Favoris exportés avec succès !",
+  "restoreSuccess": "Bibliothèque restaurée avec succès !",
   "importSuccess": "{imported} favoris importés ({skipped} doublons ignorés).",
   "restoreSuccessReplaced": "Bibliothèque restaurée : {bookmarks} favoris et {collections} collections.",
   "restoreSuccessMerged": "{bookmarks} favoris fusionnés ({skipped} doublons ignorés).",

@@ -120,6 +120,7 @@
   "restoreModeMerge": "Combinar con existentes",
   "restoreModeMergeSubtitle": "Mantiene los elementos actuales y omite duplicados",
   "exportSuccess": "¡Marcadores exportados correctamente!",
+  "restoreSuccess": "¡Biblioteca restaurada correctamente!",
   "importSuccess": "Se importaron {imported} marcadores ({skipped} duplicados omitidos).",
   "restoreSuccessReplaced": "Biblioteca restaurada: {bookmarks} marcadores y {collections} colecciones.",
   "restoreSuccessMerged": "Se combinaron {bookmarks} marcadores ({skipped} duplicados omitidos).",

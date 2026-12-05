@@ -120,6 +120,7 @@
   "restoreModeMerge": "Mit vorhandenen zusammenführen",
   "restoreModeMergeSubtitle": "Behält vorhandene Einträge und überspringt Duplikate",
   "exportSuccess": "Lesezeichen erfolgreich exportiert!",
+  "restoreSuccess": "Bibliothek erfolgreich wiederhergestellt!",
   "importSuccess": "{imported} Lesezeichen importiert ({skipped} Duplikate übersprungen).",
   "restoreSuccessReplaced": "Bibliothek wiederhergestellt: {bookmarks} Lesezeichen & {collections} Sammlungen.",
   "restoreSuccessMerged": "{bookmarks} Lesezeichen zusammengeführt ({skipped} Duplikate übersprungen).",

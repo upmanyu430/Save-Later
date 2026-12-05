@@ -477,6 +477,14 @@ void main() {
       expect(repo.bookmarks.length, 1);
       expect(repo.bookmarks.single.url, 'https://restored.example.com');
       expect(repo.collections.map((c) => c.name), ['Restored Archive']);
+
+      expect(find.text('Library restored successfully!'), findsOneWidget);
+      expect(
+        find.text('Library restored: 1 bookmarks & 1 collections.'),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('OK'));
+      await tester.pumpAndSettle();
     });
 
     testWidgets('shows invalid backup error without wiping DB when corrupt ZIP selected', (tester) async {

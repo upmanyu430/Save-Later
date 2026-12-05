@@ -120,6 +120,7 @@
   "restoreModeMerge": "मौजूदा डेटा में जोड़ें",
   "restoreModeMergeSubtitle": "वर्तमान आइटम रखता है और डुप्लिकेट छोड़ता है",
   "exportSuccess": "बुकमार्क सफलतापूर्वक निर्यात किए गए!",
+  "restoreSuccess": "लाइब्रेरी सफलतापूर्वक रीस्टोर हो गई!",
   "importSuccess": "{imported} बुकमार्क आयात किए गए ({skipped} डुप्लिकेट छोड़े गए)।",
   "restoreSuccessReplaced": "लाइब्रेरी रीस्टोर हुई: {bookmarks} बुकमार्क और {collections} संग्रह।",
   "restoreSuccessMerged": "{bookmarks} बुकमार्क जोड़े गए ({skipped} डुप्लिकेट छोड़े गए)।",
