@@ -41,6 +41,13 @@ subprojects {
             }
         }
     }
+    if (project.name == "isar_flutter_libs") {
+        project.afterEvaluate {
+            project.android {
+                compileSdk 34
+            }
+        }
+    }
 }
 
 tasks.register("clean", Delete) {
