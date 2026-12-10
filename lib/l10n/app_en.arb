@@ -833,5 +833,129 @@
   "getStarted": "Get Started",
   "@getStarted": {
     "description": "Primary CTA button on welcome screen"
+  },
+  "updates": "UPDATES",
+  "@updates": {
+    "description": "Section header for app updates in settings"
+  },
+  "checkForUpdates": "Check for Updates",
+  "@checkForUpdates": {
+    "description": "Settings row title to check for app updates on GitHub"
+  },
+  "checkForUpdatesSubtitle": "Current version: {version}",
+  "@checkForUpdatesSubtitle": {
+    "description": "Subtitle showing current app version on Check for Updates row",
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "checkingForUpdates": "Checking for updates...",
+  "@checkingForUpdates": {
+    "description": "Status message while fetching latest release from GitHub"
+  },
+  "upToDateTitle": "You're up to date!",
+  "@upToDateTitle": {
+    "description": "Title shown when the user already has the latest version"
+  },
+  "upToDateBody": "Save Later {version} is the latest version available.",
+  "@upToDateBody": {
+    "description": "Body text shown when the user already has the latest version",
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "updateAvailableTitle": "Update Available",
+  "@updateAvailableTitle": {
+    "description": "Title shown when a newer GitHub release is available"
+  },
+  "updateVersionTransition": "v{currentVersion} → v{latestVersion}",
+  "@updateVersionTransition": {
+    "description": "Version transition label from current to latest version",
+    "placeholders": {
+      "currentVersion": {
+        "type": "String"
+      },
+      "latestVersion": {
+        "type": "String"
+      }
+    }
+  },
+  "releaseNotesLabel": "What's new",
+  "@releaseNotesLabel": {
+    "description": "Heading above GitHub release notes"
+  },
+  "noReleaseNotes": "Bug fixes and improvements.",
+  "@noReleaseNotes": {
+    "description": "Fallback text when a GitHub release has empty release notes"
+  },
+  "downloadUpdate": "Download Update",
+  "@downloadUpdate": {
+    "description": "Button to download the APK update in-app"
+  },
+  "downloadingUpdate": "Downloading update...",
+  "@downloadingUpdate": {
+    "description": "Title while downloading the APK update"
+  },
+  "downloadProgressPercent": "{percent}%",
+  "@downloadProgressPercent": {
+    "description": "Download progress percentage label",
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "installUpdate": "Install Update",
+  "@installUpdate": {
+    "description": "Button to launch the Android package installer for the downloaded APK"
+  },
+  "readyToInstallTitle": "Ready to Install",
+  "@readyToInstallTitle": {
+    "description": "Title when APK download completes"
+  },
+  "readyToInstallBody": "The update has been downloaded. Tap below to install Save Later v{version}.",
+  "@readyToInstallBody": {
+    "description": "Body text when APK download completes",
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "installPermissionNeeded": "Allow \"Install unknown apps\" for Save Later in Android settings, then tap Install Update.",
+  "@installPermissionNeeded": {
+    "description": "Message shown when Android REQUEST_INSTALL_PACKAGES permission is not yet granted"
+  },
+  "openInstallSettings": "Open Settings",
+  "@openInstallSettings": {
+    "description": "Button to open Android Install Unknown Apps settings"
+  },
+  "openReleasePage": "Open Release Page",
+  "@openReleasePage": {
+    "description": "Button to open GitHub Release page in browser on non-Android platforms"
+  },
+  "updateCheckFailed": "Could not check for updates. Please check your internet connection and try again.",
+  "@updateCheckFailed": {
+    "description": "Error message when checking GitHub releases fails"
+  },
+  "updateDownloadFailed": "Download failed. Please try again.",
+  "@updateDownloadFailed": {
+    "description": "Error message when downloading the APK fails"
+  },
+  "noApkAssetFound": "No APK installer was found in the latest GitHub release.",
+  "@noApkAssetFound": {
+    "description": "Error message when the GitHub release has no .apk asset"
+  },
+  "retry": "Retry",
+  "@retry": {
+    "description": "Retry button label"
+  },
+  "done": "Done",
+  "@done": {
+    "description": "Done button label"
   }
 }

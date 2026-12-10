@@ -12,6 +12,7 @@ import '../../providers/providers.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/app_haptics.dart';
 import '../../utils/url_launcher.dart';
+import '../widgets/app_update_modal.dart';
 import '../widgets/backup_restore_modal.dart';
 import '../widgets/coming_soon_modal.dart';
 import '../widgets/delete_confirmation_dialog.dart';
@@ -670,6 +671,33 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         ),
                         onTap: () => _deleteData(context),
                         trailing: const SizedBox.shrink(),
+                      ),
+                    ],
+                  ),
+
+                  _buildSectionHeader(context, l10n.updates),
+                  _buildGroupedSection(
+                    context,
+                    [
+                      _buildSettingRow(
+                        context: context,
+                        title: l10n.checkForUpdates,
+                        subtitle: l10n.checkForUpdatesSubtitle(_appVersion),
+                        icon: _buildIconContainer(
+                          context,
+                          Icons.system_update_alt_rounded,
+                        ),
+                        onTap: () {
+                          _triggerHapticIfEnabled();
+                          AppUpdateModal.show(
+                            context,
+                            currentVersion: _appVersion,
+                          );
+                        },
+                        trailing: Icon(
+                          Icons.chevron_right,
+                          color: colors.textSecondary,
+                        ),
                       ),
                     ],
                   ),

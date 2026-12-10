@@ -89,11 +89,15 @@ void main() {
     expect(find.text('Rate Save Later on Google Play'), findsOneWidget);
     expect(find.text('Delete All Data'), findsOneWidget);
 
+    expect(find.text('UPDATES'), findsOneWidget);
+    expect(find.text('Check for Updates'), findsOneWidget);
+    expect(find.text('Current version: 1.7.2'), findsOneWidget);
+
     expect(find.text('Version 1.7.2 (build 21)'), findsOneWidget);
     expect(find.text('Copy user ID'), findsOneWidget);
 
     final groupedCards = tester.widgetList<NeoBox>(find.byType(NeoBox)).toList();
-    expect(groupedCards, hasLength(4));
+    expect(groupedCards, hasLength(5));
     for (final card in groupedCards) {
       expect(card.borderRadius, AppDimensions.radiusXxl);
       final clip = card.child as ClipRRect;

@@ -9,4 +9,7 @@ class AppConfig {
   static String get playStoreUrl =>
       dotenv.env['PLAY_STORE_URL'] ??
       'https://play.google.com/store/apps/details?id=app.savelater.app';
+  static String get githubRepo =>
+      (dotenv.isInitialized ? dotenv.env['GITHUB_REPO'] : null) ??
+      'upmanyu430/Save-Later';
 }
