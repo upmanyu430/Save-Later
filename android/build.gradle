@@ -30,6 +30,19 @@ subprojects {
     }
 }
 
+subprojects {
+    project.plugins.withId("com.android.library") {
+        project.android {
+            if (namespace == null) {
+                def groupStr = project.group?.toString()
+                namespace = (groupStr && groupStr != "unspecified")
+                    ? groupStr
+                    : "dev.flutter.plugin.${project.name.replaceAll('-', '_')}"
+            }
+        }
+    }
+}
+
 tasks.register("clean", Delete) {
     delete rootProject.buildDir
 }
