@@ -1,0 +1,37 @@
+name: Build iOS Simulator
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build-ios-simulator:
+    runs-on: macos-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.27.4'
+          channel: stable
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Build iOS Simulator app
+        run: flutter build ios --simulator --no-codesign
+
+      - name: Zip Runner.app for cloud simulators
+        run: |
+          cd build/ios/iphonesimulator
+          zip -r ../../../save-later-ios-simulator.zip Runner.app
+
+      - name: Upload iOS Simulator artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: save-later-ios-simulator
+          path: save-later-ios-simulator.zip
+          retention-days: 14
