@@ -53,3 +53,8 @@ screenshot*.png
 !assets/images/*.png
 !android/app/src/main/res/**/*.png
 !ios/Runner/Assets.xcassets/**/*.png
+
+# Android signing
+*.jks
+*.keystore
+android/key.properties
