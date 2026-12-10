@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -27,6 +28,36 @@ Widget _wrapModal(AppUpdateService service, {String currentVersion = '1.0.0'}) {
 void main() {
   setUp(() {
     dotenv.loadFromString(envString: 'APP_NAME=Save Later\n');
+  });
+
+  testWidgets('AppUpdateModal checking state has same height as up-to-date state', (tester) async {
+    final completer = Completer<http.Response>();
+    final client = MockClient((_) => completer.future);
+
+    await tester.pumpWidget(_wrapModal(AppUpdateService(client: client)));
+    await tester.pump();
+
+    expect(find.text('Checking for updates...'), findsOneWidget);
+    final checkingSize = tester.getSize(find.byType(AppUpdateModal));
+
+    completer.complete(
+      http.Response(
+        jsonEncode({
+          'tag_name': 'v1.0.0',
+          'name': 'v1.0.0',
+          'body': '',
+          'html_url': 'https://github.com/upmanyu430/Save-Later/releases/tag/v1.0.0',
+          'assets': [],
+        }),
+        200,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text("You're up to date!"), findsOneWidget);
+    final upToDateSize = tester.getSize(find.byType(AppUpdateModal));
+
+    expect(checkingSize.height, upToDateSize.height);
   });
 
   testWidgets('AppUpdateModal shows up-to-date state when already on latest', (tester) async {

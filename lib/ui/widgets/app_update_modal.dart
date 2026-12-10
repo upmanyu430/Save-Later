@@ -315,11 +315,21 @@ class _AppUpdateModalState extends State<AppUpdateModal> {
     switch (_phase) {
       case _UpdatePhase.checking:
         return [
-          const Center(
-            child: Padding(
-              padding: EdgeInsets.symmetric(vertical: 12),
-              child: CircularProgressIndicator(
+          Center(
+            child: Container(
+              width: 56,
+              height: 56,
+              decoration: BoxDecoration(
                 color: AppTheme.accent,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(
+                  color: colors.border,
+                  width: 2,
+                ),
+              ),
+              padding: const EdgeInsets.all(14),
+              child: CircularProgressIndicator(
+                color: colors.onAccent,
                 strokeWidth: 3,
               ),
             ),
@@ -329,12 +339,30 @@ class _AppUpdateModalState extends State<AppUpdateModal> {
             l10n.checkingForUpdates,
             textAlign: TextAlign.center,
             style: TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.w800,
+              fontSize: 20,
+              fontWeight: FontWeight.w900,
               color: colors.textPrimary,
             ),
           ),
           const SizedBox(height: AppDimensions.paddingSm),
+          Text(
+            l10n.checkForUpdatesSubtitle(widget.currentVersion),
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w500,
+              color: colors.textSecondary,
+              height: 1.4,
+            ),
+          ),
+          const SizedBox(height: AppDimensions.paddingLg),
+          _buildPrimaryButton(
+            context: context,
+            label: l10n.cancel,
+            color: colors.surfaceSubtle,
+            textColor: colors.textPrimary,
+            onPressed: () => dismissAppModalSheet(context),
+          ),
         ];
 
       case _UpdatePhase.upToDate:
