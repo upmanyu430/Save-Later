@@ -1,5 +1,4 @@
 import 'dart:math' as math;
-import 'package:flutter/services.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_gen/gen_l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -61,11 +60,11 @@ class ReviewDeckScrollPhysics extends ScrollPhysics {
   /// [ScrollPhysics.spring]; neutral/no-bounce description.
   static final SpringDescription appleSpring = SpringDescription.withDampingRatio(
     mass: 1.0,
-    stiffness: 120.0,
+    stiffness: 320.0,
     ratio: 1.0,
   );
-  /// Flick velocity threshold to trigger card advance (~600-800 dp/s).
-  static const double flickThreshold = 700.0;
+  /// Gentle flick velocity threshold to trigger card advance (~150 dp/s).
+  static const double flickThreshold = 150.0;
 
   @override
   ReviewDeckScrollPhysics applyTo(ScrollPhysics? ancestor) {
@@ -336,6 +335,8 @@ class _ReviewModeScreenState extends ConsumerState<ReviewModeScreen> {
   final Set<int> _pendingReadBookmarkIds = {};
   int get completedCount => _reviewedBookmarkIds.length;
   int? _dragStartPage;
+  double? _lastDragPage;
+  bool _ballisticChecked = false;
   late final BookmarkNotifier _bookmarkNotifier;
   Offset? _pointerDownPosition;
 
@@ -497,16 +498,51 @@ class _ReviewModeScreenState extends ConsumerState<ReviewModeScreen> {
 
   bool _onScrollNotification(ScrollNotification notification) {
     if (notification is ScrollStartNotification) {
-      final start = _pageController.hasClients && _pageController.page != null
-          ? _pageController.page!.round()
-          : currentIndex;
-      if (_dragStartPage != start) {
-        _dragStartPage = start;
+      if (notification.dragDetails != null) {
+        final page = _pageController.hasClients && _pageController.page != null
+            ? _pageController.page!
+            : currentIndex.toDouble();
+        _dragStartPage = page.round();
+        _lastDragPage = page;
+        _ballisticChecked = false;
+      } else {
+        _lastDragPage = null;
+        _ballisticChecked = true;
+      }
+    } else if (notification is ScrollUpdateNotification) {
+      if (notification.dragDetails != null) {
+        if (_pageController.hasClients && _pageController.page != null) {
+          _lastDragPage = _pageController.page;
+        }
+      } else if (!_ballisticChecked &&
+          _dragStartPage != null &&
+          _lastDragPage != null &&
+          _pageController.hasClients &&
+          _pageController.page != null) {
+        _ballisticChecked = true;
+        final start = _dragStartPage!;
+        final draggedDelta = _lastDragPage! - start;
+        final currentDelta = _pageController.page! - start;
+        if (draggedDelta.abs() >= 0.15 &&
+            draggedDelta.abs() < 0.5 &&
+            currentDelta.abs() < draggedDelta.abs()) {
+          final targetPage = (start + draggedDelta.sign.toInt())
+              .clamp(0, unreadBookmarks.length);
+          if (targetPage != start) {
+            _pageController.animateToPage(
+              targetPage,
+              duration: const Duration(milliseconds: 240),
+              curve: emilEaseOut,
+            );
+          }
+        }
       }
     } else if (notification is ScrollEndNotification) {
       _dragStartPage = _pageController.hasClients && _pageController.page != null
           ? _pageController.page!.round()
           : currentIndex;
+      _lastDragPage = null;
+      _ballisticChecked = false;
       _flushPendingReadActions();
     }
     return false;

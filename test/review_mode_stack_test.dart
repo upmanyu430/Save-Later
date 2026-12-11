@@ -726,8 +726,8 @@ void main() {
 
       const physics = ReviewDeckScrollPhysics();
       expect(physics.spring.mass, equals(1.0));
-      expect(physics.spring.stiffness, equals(120.0));
-      expect(physics.spring.damping, closeTo(21.908902300206645, 0.0001));
+      expect(physics.spring.stiffness, equals(320.0));
+      expect(physics.spring.damping, closeTo(35.7771, 0.001));
 
       final metrics = FixedScrollMetrics(
         minScrollExtent: 0.0,
@@ -739,7 +739,7 @@ void main() {
       );
 
       final tolerance = physics.toleranceFor(metrics);
-      expect(tolerance.velocity, equals(700.0));
+      expect(tolerance.velocity, equals(150.0));
 
       // Boundary overscroll damping
       final dampedOffset = physics.applyPhysicsToUserOffset(metrics, -10.0);
@@ -749,6 +749,69 @@ void main() {
       final sim = physics.createBallisticSimulation(metrics, 0.0);
       expect(sim, isNotNull);
       expect(sim, isA<EmilEaseOutDeckSimulation>());
+    });
+
+    testWidgets(
+        'Test 9: Soft short drags (>= 15% width) left and right smoothly transition cards',
+        (tester) async {
+      final fakeRepo = FakeIsarRepository();
+      final bookmark1 = Bookmark()
+        ..id = 1
+        ..url = 'https://example.com/1'
+        ..title = 'Soft Swipe 1'
+        ..isRead = false;
+      final bookmark2 = Bookmark()
+        ..id = 2
+        ..url = 'https://example.com/2'
+        ..title = 'Soft Swipe 2'
+        ..isRead = false;
+      final bookmark3 = Bookmark()
+        ..id = 3
+        ..url = 'https://example.com/3'
+        ..title = 'Soft Swipe 3'
+        ..isRead = false;
+
+      fakeRepo.bookmarks.addAll([bookmark1, bookmark2, bookmark3]);
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            repositoryProvider.overrideWithValue(fakeRepo),
+            unsortedBookmarksProvider.overrideWith(
+                (ref) => Future.value([bookmark1, bookmark2, bookmark3])),
+          ],
+          child: buildTestApp(
+            home: const ReviewModeScreen(),
+          ),
+        ),
+      );
+
+      await tester.pumpAndSettle();
+      expect(find.text('01'), findsOneWidget);
+
+      final pageViewFinder = find.byType(PageView);
+      final viewportWidth = tester.getSize(pageViewFinder).width;
+      final center = tester.getCenter(pageViewFinder);
+
+      // Soft slow drag left by ~22% of viewport width (< 50% default threshold)
+      final forwardGesture = await tester.startGesture(center);
+      await forwardGesture.moveBy(Offset(-viewportWidth * 0.22, 0));
+      await tester.pump(const Duration(milliseconds: 50));
+      await forwardGesture.up();
+      await tester.pumpAndSettle();
+
+      // Should smoothly advance to card 2
+      expect(find.text('02'), findsOneWidget);
+
+      // Soft slow drag right by ~22% of viewport width (< 50% default threshold)
+      final backwardGesture = await tester.startGesture(center);
+      await backwardGesture.moveBy(Offset(viewportWidth * 0.22, 0));
+      await tester.pump(const Duration(milliseconds: 50));
+      await backwardGesture.up();
+      await tester.pumpAndSettle();
+
+      // Should smoothly return to card 1
+      expect(find.text('01'), findsOneWidget);
     });
   });
 }
