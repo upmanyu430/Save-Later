@@ -8,7 +8,9 @@ import 'package:save_later/models/bookmark.dart';
 import 'package:save_later/models/collection.dart';
 import 'package:save_later/repositories/isar_repository.dart';
 import 'package:save_later/providers/providers.dart';
+import 'package:save_later/theme/app_theme.dart';
 import 'package:save_later/ui/screens/bookmark_detail_screen.dart';
+import 'package:save_later/ui/widgets/neo_button.dart';
 
 class FakeIsarRepository implements IsarRepository {
   @override
@@ -185,6 +187,71 @@ void main() {
     // Buttons should disappear after cancel
     expect(find.text('Cancel'), findsNothing);
     expect(find.text('Save'), findsNothing);
+  });
+
+  testWidgets('Notes Save button is grayed out and disabled until user types', (WidgetTester tester) async {
+    await tester.binding.setSurfaceSize(const Size(800, 1200));
+    addTearDown(() async => await tester.binding.setSurfaceSize(null));
+
+    final fakeRepo = FakeIsarRepository();
+    final bookmark = Bookmark()
+      ..id = 3
+      ..url = 'https://example.com/3'
+      ..title = 'Empty Note Test'
+      ..notes = '';
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          repositoryProvider.overrideWithValue(fakeRepo),
+        ],
+        child: MaterialApp(
+          localizationsDelegates: const [
+            AppLocalizations.delegate,
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
+          supportedLocales: const [Locale('en', '')],
+          home: BookmarkDetailScreen(bookmark: bookmark),
+        ),
+      ),
+    );
+
+    await tester.pumpAndSettle();
+
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -300));
+    await tester.pumpAndSettle();
+
+    final noteBoxFinder = find.byWidgetPredicate(
+      (w) => w is TextField && w.decoration?.hintText == 'Tap here to save notes',
+    );
+    await tester.tap(noteBoxFinder);
+    await tester.pumpAndSettle();
+
+    // Save button is visible, grayed out (not yellow), and disabled (onPressed == null)
+    final saveButtonFinder = find.ancestor(
+      of: find.text('Save'),
+      matching: find.byType(NeoButton),
+    );
+    final disabledSaveBtn = tester.widget<NeoButton>(saveButtonFinder);
+    expect(disabledSaveBtn.onPressed, isNull);
+    expect(disabledSaveBtn.color, equals(const Color(0xFFE0E0E0)));
+
+    // Type text into the note box
+    await tester.enterText(noteBoxFinder, 'New note');
+    await tester.pumpAndSettle();
+
+    // Save button turns yellow (AppTheme.accent) and is enabled
+    final enabledSaveBtn = tester.widget<NeoButton>(saveButtonFinder);
+    expect(enabledSaveBtn.onPressed, isNotNull);
+    expect(enabledSaveBtn.color, equals(AppTheme.accent));
+
+    // Wait past the 500ms debounce timer and verify Save remains enabled/yellow
+    await tester.pump(const Duration(milliseconds: 600));
+    final stillEnabledBtn = tester.widget<NeoButton>(saveButtonFinder);
+    expect(stillEnabledBtn.onPressed, isNotNull);
+    expect(stillEnabledBtn.color, equals(AppTheme.accent));
   });
 }
 

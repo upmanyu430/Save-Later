@@ -48,6 +48,7 @@ class _BookmarkDetailScreenState extends ConsumerState<BookmarkDetailScreen> {
   bool _isEditingNotes = false;
   bool _notesEdited = false;
   String _lastSavedNotes = '';
+  String _initialNotesBeforeEdit = '';
   final ValueNotifier<bool> _topBarVisibleNotifier = ValueNotifier<bool>(true);
   bool _isDescriptionExpanded = false;
   bool _isLoading = false;
@@ -146,6 +147,15 @@ class _BookmarkDetailScreenState extends ConsumerState<BookmarkDetailScreen> {
     _titleController.dispose();
     _topBarVisibleNotifier.dispose();
     super.dispose();
+  }
+
+  void _startEditingNotes() {
+    if (!_isEditingNotes) {
+      setState(() {
+        _initialNotesBeforeEdit = _notesController.text;
+        _isEditingNotes = true;
+      });
+    }
   }
 
   // Immediate save for editing complete (e.g., when user hits Done)
@@ -785,51 +795,66 @@ class _BookmarkDetailScreenState extends ConsumerState<BookmarkDetailScreen> {
                                   color: colors.textPrimary,
                                 ),
                               ),
-                              if (_isEditingNotes)
-                                Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    NeoButton(
-                                      onPressed: () {
-                                        _saveTimer?.cancel();
-                                        _notesController.text = _lastSavedNotes;
-                                        bookmark.notes = _lastSavedNotes;
-                                        setState(() {
-                                          _notesEdited = false;
-                                          _isEditingNotes = false;
-                                        });
-                                      },
-                                      color: colors.card,
-                                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-                                      borderRadius: AppDimensions.radiusSm,
-                                      borderWidth: 2,
-                                      child: Text(
-                                        l10n.cancel,
-                                        style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13, color: colors.textPrimary),
-                                      ),
-                                    ),
-                                    const SizedBox(width: AppDimensions.paddingSm),
-                                    NeoButton(
-                                      onPressed: () {
-                                        _saveTimer?.cancel();
-                                        unawaited(_saveNotes(_notesController.text));
-                                        setState(() {
-                                          _notesEdited = false;
-                                          _isEditingNotes = false;
-                                        });
-                                      },
-                                      color: AppTheme.accent,
-                                      shadowColor: colors.shadow,
-                                      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
-                                      borderRadius: AppDimensions.radiusSm,
-                                      borderWidth: 2,
-                                      child: Text(
-                                        l10n.save,
-                                        style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13, color: colors.onAccent),
-                                      ),
-                                    ),
-                                  ],
+                              if (_isEditingNotes) ...[
+                                Builder(
+                                  builder: (context) {
+                                    final canSaveNotes = _notesController.text != _initialNotesBeforeEdit;
+                                    final disabledColor = isDark
+                                        ? const Color(0xFF3A3A3A)
+                                        : const Color(0xFFE0E0E0);
+                                    return Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        NeoButton(
+                                          onPressed: () {
+                                            _saveTimer?.cancel();
+                                            _notesController.text = _lastSavedNotes;
+                                            bookmark.notes = _lastSavedNotes;
+                                            setState(() {
+                                              _notesEdited = false;
+                                              _isEditingNotes = false;
+                                            });
+                                          },
+                                          color: colors.card,
+                                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                                          borderRadius: AppDimensions.radiusSm,
+                                          borderWidth: 2,
+                                          child: Text(
+                                            l10n.cancel,
+                                            style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13, color: colors.textPrimary),
+                                          ),
+                                        ),
+                                        const SizedBox(width: AppDimensions.paddingSm),
+                                        NeoButton(
+                                          onPressed: canSaveNotes
+                                              ? () {
+                                                  _saveTimer?.cancel();
+                                                  unawaited(_saveNotes(_notesController.text));
+                                                  setState(() {
+                                                    _notesEdited = false;
+                                                    _isEditingNotes = false;
+                                                  });
+                                                }
+                                              : null,
+                                          color: canSaveNotes ? AppTheme.accent : disabledColor,
+                                          shadowColor: colors.shadow,
+                                          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
+                                          borderRadius: AppDimensions.radiusSm,
+                                          borderWidth: 2,
+                                          child: Text(
+                                            l10n.save,
+                                            style: TextStyle(
+                                              fontWeight: FontWeight.w800,
+                                              fontSize: 13,
+                                              color: canSaveNotes ? colors.onAccent : colors.textMuted,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    );
+                                  },
                                 ),
+                              ],
                             ],
                           ),
                         ),
@@ -837,11 +862,7 @@ class _BookmarkDetailScreenState extends ConsumerState<BookmarkDetailScreen> {
                         SizedBox(
                           height: 160,
                           child: GestureDetector(
-                            onTap: () {
-                              if (!_isEditingNotes) {
-                                setState(() => _isEditingNotes = true);
-                              }
-                            },
+                            onTap: _startEditingNotes,
                             child: NeoBox(
                               color: isDark ? const Color(0xFF2D281D) : const Color(0xFFFFF7E0),
                               borderRadius: AppDimensions.radiusMd,
@@ -853,13 +874,11 @@ class _BookmarkDetailScreenState extends ConsumerState<BookmarkDetailScreen> {
                                 expands: true,
                                 textAlignVertical: TextAlignVertical.top,
                                 style: TextStyle(color: colors.textPrimary, fontSize: 14),
-                                onTap: () {
-                                  if (!_isEditingNotes) {
-                                    setState(() => _isEditingNotes = true);
-                                  }
-                                },
+                                onTap: _startEditingNotes,
                                 onChanged: (val) {
-                                  _notesEdited = true;
+                                  setState(() {
+                                    _notesEdited = true;
+                                  });
                                   _scheduleSaveNotes(val);
                                 },
                                 onEditingComplete: () {
