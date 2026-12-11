@@ -166,9 +166,9 @@ void main() {
     expect(find.byType(TextField), findsOneWidget);
     expect(find.text('https://...'), findsOneWidget);
 
-    // Verify Paste button (IconButton with icon & 'Paste' text)
+    // Verify Paste button (IconButton with icon only, no 'Paste' text)
     expect(find.byIcon(Icons.paste_outlined), findsOneWidget);
-    expect(find.text('Paste'), findsOneWidget);
+    expect(find.text('Paste'), findsNothing);
 
     // Verify Save NeoButton
     expect(find.widgetWithText(NeoButton, 'Save'), findsOneWidget);
@@ -212,7 +212,7 @@ void main() {
     await tester.pumpAndSettle();
 
     // Tap Paste button
-    await tester.tap(find.text('Paste'));
+    await tester.tap(find.byIcon(Icons.paste_outlined));
     await tester.pumpAndSettle();
 
     // Verify text field got populated

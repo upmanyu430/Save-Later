@@ -1059,22 +1059,10 @@ class _AddLinkModalState extends ConsumerState<AddLinkModal>
                       minWidth: 40,
                       minHeight: 40,
                     ),
-                    icon: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(Icons.paste_outlined,
-                            size: 18, color: colors.textPrimary),
-                        const SizedBox(width: 4),
-                        Text(
-                          'Paste',
-                          style: TextStyle(
-                            fontFamily: 'Gabarito',
-                            fontSize: 13,
-                            fontWeight: FontWeight.bold,
-                            color: colors.textPrimary,
-                          ),
-                        ),
-                      ],
+                    icon: Icon(
+                      Icons.paste_outlined,
+                      size: 18,
+                      color: colors.textPrimary,
                     ),
                     onPressed: _pasteFromClipboard,
                   ),
