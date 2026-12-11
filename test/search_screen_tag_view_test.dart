@@ -356,6 +356,40 @@ void main() {
       expect(find.text('#design'), findsNothing);
       expect(find.text('#japan'), findsNothing);
     });
+
+    testWidgets('SAVES section header scrolls away when swiping down', (tester) async {
+      final fakeRepo = FakeIsarRepository();
+      for (int i = 0; i < 12; i++) {
+        fakeRepo.bookmarks.add(
+          Bookmark()
+            ..id = i + 1
+            ..title = 'Save Item $i'
+            ..url = 'https://example.com/$i'
+            ..createdAt = DateTime.now().subtract(Duration(minutes: i)),
+        );
+      }
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            repositoryProvider.overrideWithValue(fakeRepo),
+          ],
+          child: buildTestApp(
+            home: const SearchScreen(initialTab: LibraryTab.saves),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('SAVES'), findsOneWidget);
+
+      await tester.drag(find.byType(CustomScrollView), const Offset(0, -400));
+      await tester.pumpAndSettle();
+
+      final scrollTop = tester.getTopLeft(find.byType(CustomScrollView)).dy;
+      final savesBottom = tester.getBottomLeft(find.text('SAVES')).dy;
+      expect(savesBottom, lessThanOrEqualTo(scrollTop));
+    });
   });
 
   group('NeoTagBadge widget', () {

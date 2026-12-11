@@ -1134,24 +1134,14 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                     children: [
                       Container(
                         color: colors.background,
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Padding(
-                              padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
-                              child: _buildLibraryStats(
-                                collectionsCount,
-                                bookmarksCount,
-                                pinnedCount,
-                                tagsCount,
-                              ),
-                            ),
-                            Padding(
-                              padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
-                              child:
-                                  _buildActiveSectionHeader(l10n, allBookmarks),
-                            ),
-                          ],
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+                          child: _buildLibraryStats(
+                            collectionsCount,
+                            bookmarksCount,
+                            pinnedCount,
+                            tagsCount,
+                          ),
                         ),
                       ),
                       Expanded(
@@ -1166,7 +1156,20 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                                 16,
                                 24 + bottomInset,
                               ),
-                              sliver: SliverMainAxisGroup(slivers: tabSlivers),
+                              sliver: SliverMainAxisGroup(
+                                slivers: [
+                                  SliverToBoxAdapter(
+                                    child: Padding(
+                                      padding: const EdgeInsets.only(bottom: 14),
+                                      child: _buildActiveSectionHeader(
+                                        l10n,
+                                        allBookmarks,
+                                      ),
+                                    ),
+                                  ),
+                                  ...tabSlivers,
+                                ],
+                              ),
                             ),
                           ],
                         ),
