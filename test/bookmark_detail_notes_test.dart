@@ -253,5 +253,62 @@ void main() {
     expect(stillEnabledBtn.onPressed, isNotNull);
     expect(stillEnabledBtn.color, equals(AppTheme.accent));
   });
+
+  testWidgets('Title Save button is grayed out and disabled until title is edited', (WidgetTester tester) async {
+    await tester.binding.setSurfaceSize(const Size(800, 1200));
+    addTearDown(() async => await tester.binding.setSurfaceSize(null));
+
+    final fakeRepo = FakeIsarRepository();
+    final bookmark = Bookmark()
+      ..id = 4
+      ..url = 'https://example.com/4'
+      ..title = 'Original Title'
+      ..notes = '';
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          repositoryProvider.overrideWithValue(fakeRepo),
+        ],
+        child: MaterialApp(
+          localizationsDelegates: const [
+            AppLocalizations.delegate,
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
+          supportedLocales: const [Locale('en', '')],
+          home: BookmarkDetailScreen(bookmark: bookmark),
+        ),
+      ),
+    );
+
+    await tester.pumpAndSettle();
+
+    // Tap the edit title icon button
+    await tester.tap(find.byIcon(Icons.edit_outlined));
+    await tester.pumpAndSettle();
+
+    // Save button is visible, grayed out, and disabled
+    final saveButtonFinder = find.ancestor(
+      of: find.text('Save'),
+      matching: find.byType(NeoButton),
+    );
+    final disabledSaveBtn = tester.widget<NeoButton>(saveButtonFinder);
+    expect(disabledSaveBtn.onPressed, isNull);
+    expect(disabledSaveBtn.color, equals(const Color(0xFFE0E0E0)));
+
+    // Edit the title text
+    final titleFieldFinder = find.byWidgetPredicate(
+      (w) => w is TextField && w.controller?.text == 'Original Title',
+    );
+    await tester.enterText(titleFieldFinder, 'Updated Title');
+    await tester.pumpAndSettle();
+
+    // Save button turns yellow (AppTheme.accent) and is enabled
+    final enabledSaveBtn = tester.widget<NeoButton>(saveButtonFinder);
+    expect(enabledSaveBtn.onPressed, isNotNull);
+    expect(enabledSaveBtn.color, equals(AppTheme.accent));
+  });
 }
 
