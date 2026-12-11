@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:flutter/widgets.dart';
 
 import '../models/bookmark.dart';
+import '../ui/widgets/bookmark_image.dart';
 import '../utils/url_helper.dart';
 import 'thumbnail_cache_service.dart';
 
@@ -87,6 +88,10 @@ class ThumbnailPreloader {
     if (bookmarks.isEmpty) return;
     await _cache.init();
 
+    final gridCacheWidth = (context != null && context.mounted)
+        ? BookmarkImage.resolveGridCacheWidth(context)
+        : null;
+
     final toFront = <_PreloadTarget>[];
     for (final bookmark in bookmarks) {
       final primaryUrl =
@@ -109,9 +114,12 @@ class ThumbnailPreloader {
 
       if (cachedFile != null) {
         if (context != null && context.mounted) {
-          unawaited(
-            precacheImage(FileImage(cachedFile), context).catchError((_) {}),
+          final provider = ResizeImage.resizeIfNeeded(
+            gridCacheWidth,
+            null,
+            FileImage(cachedFile),
           );
+          unawaited(precacheImage(provider, context).catchError((_) {}));
         }
         continue;
       }

@@ -102,10 +102,6 @@ class _NeoPressableState extends State<NeoPressable>
   void _onPointerDown(PointerDownEvent event) {
     if (!_isPressable) return;
     _pointerDownPosition = event.position;
-    if (widget.enableFeedback && AppHaptics.isEnabled) {
-      AppHaptics.lightImpact();
-    }
-    _controller.forward();
   }
 
   void _onPointerMove(PointerMoveEvent event) {
@@ -125,6 +121,9 @@ class _NeoPressableState extends State<NeoPressable>
 
   void _handleTap() {
     _pointerDownPosition = null;
+    if (widget.enableFeedback && AppHaptics.isEnabled) {
+      AppHaptics.lightImpact();
+    }
     _controller.reverse();
     widget.onTap?.call();
   }

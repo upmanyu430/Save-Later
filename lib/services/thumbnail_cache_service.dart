@@ -114,12 +114,19 @@ class ThumbnailCacheService {
     final key = cacheKeyForUrl(trimmed);
     final entry = _index.remove(key);
     if (entry == null) return null;
-    if (!entry.file.existsSync()) {
-      _totalBytes = (_totalBytes - entry.size).clamp(0, maxTotalBytes * 2);
-      return null;
-    }
     _index[key] = entry;
     return entry.file;
+  }
+
+  /// Removes a stale cache entry (e.g. if a cached file was deleted externally).
+  void evictKeyForUrl(String url) {
+    final trimmed = url.trim();
+    if (trimmed.isEmpty) return;
+    final key = cacheKeyForUrl(trimmed);
+    final entry = _index.remove(key);
+    if (entry != null) {
+      _totalBytes = (_totalBytes - entry.size).clamp(0, maxTotalBytes * 2);
+    }
   }
 
   /// Returns a cached file for [url], or downloads and caches it if missing.

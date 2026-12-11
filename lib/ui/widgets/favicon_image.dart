@@ -1,4 +1,6 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
+import '../../services/thumbnail_cache_service.dart';
 import '../../theme/app_theme.dart';
 
 class FaviconImage extends StatefulWidget {
@@ -29,6 +31,11 @@ class _FaviconImageState extends State<FaviconImage> {
 
   int _serviceIndex = 0;
   String? _currentDomain;
+  File? _resolvedFile;
+  String? _resolvingUrl;
+  bool _useNetworkFallback = false;
+
+  ThumbnailCacheService get _cache => ThumbnailCacheService.instance;
 
   static void _recordServiceIndex(String domain, int index) {
     _resolvedServiceCache.remove(domain);
@@ -87,6 +94,9 @@ class _FaviconImageState extends State<FaviconImage> {
     if (domain != _currentDomain) {
       _currentDomain = domain;
       _serviceIndex = domain != null ? (_resolvedServiceCache[domain] ?? 0) : 0;
+      _resolvedFile = null;
+      _resolvingUrl = null;
+      _useNetworkFallback = false;
     }
 
     final defaultFallback = widget.fallback ??
@@ -107,38 +117,91 @@ class _FaviconImageState extends State<FaviconImage> {
 
     final dpr = MediaQuery.devicePixelRatioOf(context);
     final cacheSize = (widget.size * dpr).round().clamp(24, 128);
+    final targetUrl = urls[_serviceIndex];
+    final cachedFile = _resolvedFile ?? _cache.getCachedFileSync(targetUrl);
+
+    void advanceService() {
+      final nextIndex = _serviceIndex + 1;
+      _recordServiceIndex(domain, nextIndex);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _serviceIndex < urls.length) {
+          setState(() {
+            _serviceIndex = nextIndex;
+            _resolvedFile = null;
+            _resolvingUrl = null;
+            _useNetworkFallback = false;
+          });
+        }
+      });
+    }
+
+    if (cachedFile == null && !_useNetworkFallback && _resolvingUrl != targetUrl) {
+      _resolvingUrl = targetUrl;
+      _cache.getOrFetch(targetUrl).then((file) {
+        if (!mounted || _resolvingUrl != targetUrl) return;
+        if (file != null) {
+          _recordServiceIndex(domain, _serviceIndex);
+          setState(() {
+            _resolvedFile = file;
+          });
+        } else if (_cache.isInitialized) {
+          advanceService();
+        } else {
+          setState(() {
+            _useNetworkFallback = true;
+          });
+        }
+      });
+    }
+
+    if (cachedFile == null && !_useNetworkFallback) {
+      return SizedBox(
+        width: widget.size,
+        height: widget.size,
+        child: defaultFallback,
+      );
+    }
 
     return ClipRRect(
       borderRadius: BorderRadius.circular(widget.borderRadius),
-      child: Image.network(
-        urls[_serviceIndex],
-        key: ValueKey('${domain}_$_serviceIndex'),
-        width: widget.size,
-        height: widget.size,
-        cacheWidth: cacheSize,
-        cacheHeight: cacheSize,
-        gaplessPlayback: true,
-        filterQuality: FilterQuality.medium,
-        fit: BoxFit.contain,
-        frameBuilder: (context, child, frame, wasSynchronouslyLoaded) {
-          if (wasSynchronouslyLoaded || frame != null) {
-            _recordServiceIndex(domain, _serviceIndex);
-          }
-          return child;
-        },
-        errorBuilder: (context, error, stackTrace) {
-          final nextIndex = _serviceIndex + 1;
-          _recordServiceIndex(domain, nextIndex);
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            if (mounted && _serviceIndex < urls.length) {
-              setState(() {
-                _serviceIndex = nextIndex;
-              });
-            }
-          });
-          return defaultFallback;
-        },
-      ),
+      child: cachedFile != null
+          ? Image.file(
+              cachedFile,
+              key: ValueKey('${domain}_$_serviceIndex'),
+              width: widget.size,
+              height: widget.size,
+              cacheWidth: cacheSize,
+              cacheHeight: cacheSize,
+              gaplessPlayback: true,
+              filterQuality: FilterQuality.medium,
+              fit: BoxFit.contain,
+              errorBuilder: (context, error, stackTrace) {
+                _cache.evictKeyForUrl(targetUrl);
+                advanceService();
+                return defaultFallback;
+              },
+            )
+          : Image.network(
+              targetUrl,
+              key: ValueKey('${domain}_$_serviceIndex'),
+              width: widget.size,
+              height: widget.size,
+              cacheWidth: cacheSize,
+              cacheHeight: cacheSize,
+              gaplessPlayback: true,
+              filterQuality: FilterQuality.medium,
+              fit: BoxFit.contain,
+              frameBuilder: (context, child, frame, wasSynchronouslyLoaded) {
+                if (wasSynchronouslyLoaded || frame != null) {
+                  _recordServiceIndex(domain, _serviceIndex);
+                }
+                return child;
+              },
+              errorBuilder: (context, error, stackTrace) {
+                advanceService();
+                return defaultFallback;
+              },
+            ),
     );
   }
 }

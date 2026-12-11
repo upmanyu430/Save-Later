@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:save_later/config/app_constants.dart';
 import '../../services/thumbnail_cache_service.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/url_helper.dart';
@@ -23,6 +24,7 @@ class BookmarkImage extends StatefulWidget {
   final String url;
   final Widget fallback;
   final ThumbnailCacheService? cacheService;
+  final int? cacheWidth;
 
   const BookmarkImage({
     super.key,
@@ -30,10 +32,27 @@ class BookmarkImage extends StatefulWidget {
     required this.fallback,
     this.imageUrl,
     this.cacheService,
+    this.cacheWidth,
   });
 
   static void recordResolvedStage(String url, String? imageUrl, int stage) {
     _BookmarkImageState.recordStageFor(url, imageUrl, stage);
+  }
+
+  /// Computes a deterministic decode width for grid cards so preloader
+  /// precaching and [BookmarkImage] share the exact same [ImageCache] key.
+  static int resolveGridCacheWidth(BuildContext context) {
+    final screenWidth = MediaQuery.sizeOf(context).width;
+    final dpr = MediaQuery.devicePixelRatioOf(context);
+    final availableWidth = screenWidth - (AppDimensions.paddingLg * 2);
+    final columnCount = (availableWidth /
+            (AppDimensions.gridMaxCrossAxisExtent + AppDimensions.gridSpacingMd))
+        .ceil()
+        .clamp(1, 10);
+    final itemWidth = (availableWidth -
+            (columnCount - 1) * AppDimensions.gridSpacingMd) /
+        columnCount;
+    return (itemWidth * dpr).round().clamp(160, 640);
   }
 
   @override
@@ -51,13 +70,35 @@ class _BookmarkImageState extends State<BookmarkImage>
 
   late int _stage;
   Timer? _timeoutTimer;
-  late final AnimationController _fadeController;
-  late final Animation<double> _fadeAnimation;
+  AnimationController? _fadeController;
+  Animation<double>? _fadeAnimation;
   bool _didStartFade = false;
   bool _isImageFullyVisible = false;
   File? _resolvedFile;
   String? _resolvingUrl;
   bool _useNetworkFallback = false;
+
+  void _ensureFadeController() {
+    if (_fadeController != null) return;
+    final controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 220),
+    );
+    controller.addStatusListener((status) {
+      if (status == AnimationStatus.completed &&
+          mounted &&
+          !_isImageFullyVisible) {
+        setState(() {
+          _isImageFullyVisible = true;
+        });
+      }
+    });
+    _fadeController = controller;
+    _fadeAnimation = CurvedAnimation(
+      parent: controller,
+      curve: Curves.easeOut,
+    );
+  }
 
   ThumbnailCacheService get _cache =>
       widget.cacheService ?? ThumbnailCacheService.instance;
@@ -99,23 +140,6 @@ class _BookmarkImageState extends State<BookmarkImage>
   @override
   void initState() {
     super.initState();
-    _fadeController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 220),
-    );
-    _fadeAnimation = CurvedAnimation(
-      parent: _fadeController,
-      curve: Curves.easeOut,
-    );
-    _fadeController.addStatusListener((status) {
-      if (status == AnimationStatus.completed &&
-          mounted &&
-          !_isImageFullyVisible) {
-        setState(() {
-          _isImageFullyVisible = true;
-        });
-      }
-    });
     _stage = _initialStageForWidget();
     _resolveCurrentStageFile();
     _scheduleTimeout();
@@ -128,7 +152,7 @@ class _BookmarkImageState extends State<BookmarkImage>
       _timeoutTimer?.cancel();
       _didStartFade = false;
       _isImageFullyVisible = false;
-      _fadeController.value = 0.0;
+      _fadeController?.value = 0.0;
       _resolvedFile = null;
       _resolvingUrl = null;
       _useNetworkFallback = false;
@@ -141,7 +165,7 @@ class _BookmarkImageState extends State<BookmarkImage>
   @override
   void dispose() {
     _timeoutTimer?.cancel();
-    _fadeController.dispose();
+    _fadeController?.dispose();
     super.dispose();
   }
 
@@ -170,7 +194,7 @@ class _BookmarkImageState extends State<BookmarkImage>
       setState(() {
         _didStartFade = false;
         _isImageFullyVisible = false;
-        _fadeController.value = 0.0;
+        _fadeController?.value = 0.0;
         _resolvedFile = null;
         _resolvingUrl = null;
         _useNetworkFallback = false;
@@ -241,7 +265,6 @@ class _BookmarkImageState extends State<BookmarkImage>
       return widget.fallback;
     }
 
-    final dpr = MediaQuery.devicePixelRatioOf(context);
     final fileToRender = _resolvedFile ?? _cache.getCachedFileSync(url);
 
     Widget buildImageFrame(
@@ -268,15 +291,53 @@ class _BookmarkImageState extends State<BookmarkImage>
         _didStartFade = true;
         _timeoutTimer?.cancel();
         _recordStage(_stage);
+        _ensureFadeController();
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (mounted) {
-            _fadeController.forward(from: 0.0);
+            _fadeController?.forward(from: 0.0);
           }
         });
       }
+      final fade = _fadeAnimation;
+      if (fade == null) {
+        return const SizedBox.expand();
+      }
       return FadeTransition(
-        opacity: _fadeAnimation,
+        opacity: fade,
         child: child,
+      );
+    }
+
+    Widget buildSizedImage(int? cacheWidth) {
+      if (fileToRender != null) {
+        return Image.file(
+          fileToRender,
+          key: ValueKey(fileToRender.path),
+          fit: BoxFit.cover,
+          cacheWidth: cacheWidth,
+          gaplessPlayback: true,
+          filterQuality: FilterQuality.medium,
+          frameBuilder: buildImageFrame,
+          errorBuilder: (_, __, ___) {
+            _cache.evictKeyForUrl(url);
+            _advanceStage();
+            return const SizedBox.expand();
+          },
+        );
+      }
+
+      return Image.network(
+        url,
+        key: ValueKey(url),
+        fit: BoxFit.cover,
+        cacheWidth: cacheWidth,
+        gaplessPlayback: true,
+        filterQuality: FilterQuality.medium,
+        frameBuilder: buildImageFrame,
+        errorBuilder: (_, __, ___) {
+          _advanceStage();
+          return const SizedBox.expand();
+        },
       );
     }
 
@@ -287,50 +348,26 @@ class _BookmarkImageState extends State<BookmarkImage>
         // Show fallback while loading, then fade it out so transparent PNGs
         // never let placeholder icons bleed through.
         if (!_isImageFullyVisible)
-          FadeTransition(
-            opacity: ReverseAnimation(_fadeAnimation),
-            child: widget.fallback,
-          ),
+          _fadeAnimation != null
+              ? FadeTransition(
+                  opacity: ReverseAnimation(_fadeAnimation!),
+                  child: widget.fallback,
+                )
+              : widget.fallback,
         if (fileToRender != null || _useNetworkFallback)
-          LayoutBuilder(
-            builder: (context, constraints) {
-              final cacheWidth =
-                  constraints.hasBoundedWidth && constraints.maxWidth > 0
-                      ? (constraints.maxWidth * dpr).round().clamp(160, 1200)
-                      : null;
-
-              if (fileToRender != null) {
-                return Image.file(
-                  fileToRender,
-                  key: ValueKey(fileToRender.path),
-                  fit: BoxFit.cover,
-                  cacheWidth: cacheWidth,
-                  gaplessPlayback: true,
-                  filterQuality: FilterQuality.medium,
-                  frameBuilder: buildImageFrame,
-                  errorBuilder: (_, __, ___) {
-                    _advanceStage();
-                    return const SizedBox.expand();
-                  },
-                );
-              }
-
-              return Image.network(
-                url,
-                key: ValueKey(url),
-                fit: BoxFit.cover,
-                cacheWidth: cacheWidth,
-                gaplessPlayback: true,
-                filterQuality: FilterQuality.medium,
-                frameBuilder: buildImageFrame,
-                errorBuilder: (_, __, ___) {
-                  _advanceStage();
-                  // Fallback is already displayed underneath in the stack
-                  return const SizedBox.expand();
-                },
-              );
-            },
-          ),
+          if (widget.cacheWidth != null)
+            buildSizedImage(widget.cacheWidth)
+          else
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final dpr = MediaQuery.devicePixelRatioOf(context);
+                final cacheWidth =
+                    constraints.hasBoundedWidth && constraints.maxWidth > 0
+                        ? (constraints.maxWidth * dpr).round().clamp(160, 640)
+                        : null;
+                return buildSizedImage(cacheWidth);
+              },
+            ),
       ],
     );
   }

@@ -566,7 +566,7 @@ class _CollectionDetailScreenState extends ConsumerState<CollectionDetailScreen>
                             }
 
                             return CustomScrollView(
-                              cacheExtent: 500.0,
+                              cacheExtent: 800.0,
                               clipBehavior: Clip.hardEdge,
                               slivers: [
                                 SliverToBoxAdapter(
@@ -710,6 +710,7 @@ class _CollectionDetailScreenState extends ConsumerState<CollectionDetailScreen>
                                       delegate: SliverChildBuilderDelegate(
                                         (context, index) => buildGridItem(pinnedBookmarks[index]),
                                         childCount: pinnedBookmarks.length,
+                                        addAutomaticKeepAlives: false,
                                       ),
                                     ),
                                   ),
@@ -794,6 +795,7 @@ class _CollectionDetailScreenState extends ConsumerState<CollectionDetailScreen>
                                         childCount: pinnedBookmarks.isNotEmpty
                                             ? unpinnedBookmarks.length
                                             : bookmarks.length,
+                                        addAutomaticKeepAlives: false,
                                       ),
                                     ),
                                   ),

@@ -313,6 +313,7 @@ class _BookmarkGridItemState extends ConsumerState<BookmarkGridItem>
                       child: BookmarkImage(
                         imageUrl: b.imageUrl,
                         url: b.url,
+                        cacheWidth: BookmarkImage.resolveGridCacheWidth(context),
                         fallback: Center(
                           child: FittedBox(
                             fit: BoxFit.scaleDown,

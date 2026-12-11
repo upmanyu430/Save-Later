@@ -44,7 +44,22 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
   String? _selectedTagFilter;
 
   List<Bookmark>? _cachedBookmarksRef;
+  List<Bookmark>? _lastPrioritizedBookmarks;
   int _pinnedCount = 0;
+
+  void _prioritizeSearchBookmarks(List<Bookmark> bookmarks) {
+    if (bookmarks.isEmpty || identical(bookmarks, _lastPrioritizedBookmarks)) {
+      return;
+    }
+    _lastPrioritizedBookmarks = bookmarks;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      ref.read(thumbnailPreloaderProvider).prioritizeBookmarks(
+            bookmarks,
+            context: context,
+          );
+    });
+  }
   List<Bookmark> _pinnedBookmarks = const [];
   Map<int, ({int total, int unread})> _collectionStats = const {};
   List<MapEntry<String, int>> _sortedTagEntries = const [];
@@ -524,6 +539,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     List<Bookmark> bookmarks, {
     required String keyPrefix,
   }) {
+    _prioritizeSearchBookmarks(bookmarks);
     return SliverLayoutBuilder(
       builder: (context, constraints) {
         const maxCrossAxisExtent = AppDimensions.gridMaxCrossAxisExtent;
@@ -553,6 +569,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
               );
             },
             childCount: bookmarks.length,
+            addAutomaticKeepAlives: false,
           ),
         );
       },
@@ -1146,7 +1163,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                       ),
                       Expanded(
                         child: CustomScrollView(
-                          cacheExtent: 500.0,
+                          cacheExtent: 800.0,
                           clipBehavior: Clip.hardEdge,
                           slivers: [
                             SliverPadding(
