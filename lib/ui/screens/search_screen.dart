@@ -9,8 +9,9 @@ import '../widgets/neo_box.dart';
 import '../widgets/neo_button.dart';
 import '../widgets/neo_tag_badge.dart';
 import '../widgets/bookmark_grid_item.dart';
-import '../widgets/collection_grid_item.dart';
+import '../widgets/neo_pressable.dart';
 import '../widgets/pin_icon.dart';
+import '../widgets/stored_icon.dart';
 import '../../providers/providers.dart';
 import '../../models/bookmark.dart';
 import '../../models/collection.dart';
@@ -489,50 +490,131 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     }
 
     return [
-      SliverLayoutBuilder(
-        builder: (context, constraints) {
-          const maxCrossAxisExtent = AppDimensions.gridMaxCrossAxisExtent;
-          const crossAxisSpacing = AppDimensions.gridSpacingMd;
-          const desiredCardHeight = AppDimensions.gridFolderCardHeight;
-          final gridWidth = constraints.crossAxisExtent;
-          final columnCount =
-              (gridWidth / (maxCrossAxisExtent + crossAxisSpacing))
-                  .ceil()
-                  .clamp(1, 10)
-                  .toInt();
-          final itemWidth =
-              (gridWidth - (columnCount - 1) * crossAxisSpacing) / columnCount;
-
-          return SliverGrid(
-            gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
-              maxCrossAxisExtent: maxCrossAxisExtent,
-              crossAxisSpacing: crossAxisSpacing,
-              mainAxisSpacing: AppDimensions.gridSpacingLg,
-              childAspectRatio: itemWidth / desiredCardHeight,
-            ),
-            delegate: SliverChildBuilderDelegate(
-              (context, index) {
-                final col = collections[index];
-                final stats = _collectionStats[col.id];
-                final itemCount = stats?.total ?? 0;
-                final newCount = stats?.unread ?? 0;
-                final hasNew = newCount > 0;
-
-                return CollectionGridItem(
-                  key: ValueKey('search_col_${col.id}'),
-                  collection: col,
-                  itemCount: itemCount,
-                  hasNewItems: hasNew,
-                  newCount: newCount,
-                  onTap: () => context.push('/collection/${col.id}', extra: col),
-                );
-              },
-              childCount: collections.length,
-            ),
-          );
-        },
+      SliverList(
+        delegate: SliverChildBuilderDelegate(
+          (context, index) {
+            final col = collections[index];
+            final stats = _collectionStats[col.id];
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: _buildCollectionListRow(
+                col: col,
+                itemCount: stats?.total ?? 0,
+                newCount: stats?.unread ?? 0,
+                l10n: l10n,
+              ),
+            );
+          },
+          childCount: collections.length,
+        ),
       ),
     ];
+  }
+
+  Widget _buildCollectionListRow({
+    required BookmarkCollection col,
+    required int itemCount,
+    required int newCount,
+    required AppLocalizations l10n,
+  }) {
+    final colors = context.appColors;
+    final iconFg =
+        col.color.computeLuminance() > 0.5 ? Colors.black : Colors.white;
+
+    return NeoPressable(
+      key: ValueKey('search_col_${col.id}'),
+      onTap: () => context.push('/collection/${col.id}', extra: col),
+      shadowOffset: 2.0,
+      scaleSquash: 0.015,
+      child: const SizedBox.shrink(),
+      childBuilder: (context, t, shadowOffset, _) {
+        return NeoBox(
+          borderRadius: AppDimensions.radiusLg,
+          borderWidth: AppDimensions.borderWidthMd,
+          shadowOffset: shadowOffset,
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          child: Row(
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: col.color,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: colors.border,
+                    width: 2,
+                  ),
+                ),
+                child: Icon(
+                  storedIcon(col.iconCodePoint, col.iconFontFamily),
+                  color: iconFg,
+                  size: 22,
+                ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      col.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800,
+                        color: colors.textPrimary,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      l10n.itemsCount(itemCount),
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: colors.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (newCount > 0) ...[
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3,
+                  ),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFFD166),
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(
+                      color: colors.onAccent,
+                      width: 1.5,
+                    ),
+                  ),
+                  child: Text(
+                    '$newCount ${l10n.newBadge}',
+                    style: TextStyle(
+                      fontSize: 10,
+                      fontWeight: FontWeight.w900,
+                      color: colors.onAccent,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+              ],
+              Icon(
+                Icons.chevron_right,
+                color: colors.textSecondary,
+                size: 22,
+              ),
+            ],
+          ),
+        );
+      },
+    );
   }
 
   Widget _buildBookmarkSliverGrid(

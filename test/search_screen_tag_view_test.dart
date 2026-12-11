@@ -9,6 +9,7 @@ import 'package:save_later/models/collection.dart';
 import 'package:save_later/repositories/isar_repository.dart';
 import 'package:save_later/providers/providers.dart';
 import 'package:save_later/ui/screens/search_screen.dart';
+import 'package:save_later/ui/widgets/collection_grid_item.dart';
 import 'package:save_later/ui/widgets/neo_tag_badge.dart';
 import 'package:save_later/ui/widgets/pin_icon.dart';
 
@@ -256,9 +257,12 @@ void main() {
       await tester.tap(find.text('Collections'));
       await tester.pumpAndSettle();
 
-      // Collections header and item should be visible
+      // Collections header and list item should be visible
       expect(find.text('COLLECTIONS'), findsOneWidget);
+      expect(find.byType(SliverList), findsOneWidget);
+      expect(find.byType(CollectionGridItem), findsNothing);
       expect(find.text('Design Resources'), findsOneWidget);
+      expect(find.text('0 items'), findsOneWidget);
     });
 
     testWidgets('Tapping Saves stat switches to Saves view with all saves', (tester) async {
