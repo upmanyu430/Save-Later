@@ -54,6 +54,7 @@ class _NeoPressableState extends State<NeoPressable>
   late final AnimationController _controller;
   late final Animation<double> _animation;
   Offset? _pointerDownPosition;
+  bool _pendingTapReverse = false;
   FocusNode? _internalFocusNode;
   bool _isFocused = false;
   bool _isHovered = false;
@@ -102,6 +103,11 @@ class _NeoPressableState extends State<NeoPressable>
   void _onPointerDown(PointerDownEvent event) {
     if (!_isPressable) return;
     _pointerDownPosition = event.position;
+    _pendingTapReverse = false;
+    if (_controller.status != AnimationStatus.forward &&
+        _controller.value < 1.0) {
+      _controller.forward();
+    }
   }
 
   void _onPointerMove(PointerMoveEvent event) {
@@ -109,13 +115,24 @@ class _NeoPressableState extends State<NeoPressable>
       final delta = (event.position - _pointerDownPosition!).distance;
       // Spring back up if finger drags beyond threshold (e.g. scroll gesture)
       if (delta > 20.0) {
+        _pointerDownPosition = null;
+        _pendingTapReverse = false;
         _controller.reverse();
       }
     }
   }
 
+  void _onPointerUp(PointerUpEvent event) {
+    if (widget.onTap == null && _pointerDownPosition != null) {
+      _pointerDownPosition = null;
+      _pendingTapReverse = false;
+      _controller.reverse();
+    }
+  }
+
   void _onPointerCancel(PointerCancelEvent event) {
     _pointerDownPosition = null;
+    _pendingTapReverse = false;
     _controller.reverse();
   }
 
@@ -124,12 +141,24 @@ class _NeoPressableState extends State<NeoPressable>
     if (widget.enableFeedback && AppHaptics.isEnabled) {
       AppHaptics.lightImpact();
     }
-    _controller.reverse();
+    if (_controller.value < 1.0) {
+      _pendingTapReverse = true;
+      _controller.forward().then((_) {
+        if (mounted && _pendingTapReverse) {
+          _pendingTapReverse = false;
+          _controller.reverse();
+        }
+      });
+    } else {
+      _pendingTapReverse = false;
+      _controller.reverse();
+    }
     widget.onTap?.call();
   }
 
   void _handleTapCancel() {
     _pointerDownPosition = null;
+    _pendingTapReverse = false;
     _controller.reverse();
   }
 
@@ -148,6 +177,7 @@ class _NeoPressableState extends State<NeoPressable>
 
   void _handleLongPressStart(LongPressStartDetails details) {
     _pointerDownPosition = null;
+    _pendingTapReverse = false;
     _controller.reverse();
     widget.onLongPressStart?.call(details);
   }
@@ -161,6 +191,7 @@ class _NeoPressableState extends State<NeoPressable>
   }
 
   void _handleLongPressCancel() {
+    _pendingTapReverse = false;
     _controller.reverse();
     widget.onLongPressCancel?.call();
   }
@@ -224,14 +255,10 @@ class _NeoPressableState extends State<NeoPressable>
           behavior: widget.behavior,
           onPointerDown: _onPointerDown,
           onPointerMove: _onPointerMove,
+          onPointerUp: _onPointerUp,
           onPointerCancel: _onPointerCancel,
           child: GestureDetector(
             behavior: widget.behavior,
-            onTapDown: (_) {
-              if (!_controller.isAnimating && _controller.value == 0.0) {
-                _controller.forward();
-              }
-            },
             onTap: widget.onTap != null ? _handleTap : null,
             onTapCancel: _handleTapCancel,
             onLongPressStart:
