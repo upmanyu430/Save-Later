@@ -26,8 +26,8 @@ class ThemeTransitionScope extends StatefulWidget {
 
 class ThemeTransitionScopeState extends State<ThemeTransitionScope>
     with SingleTickerProviderStateMixin {
-  static const Duration _transitionDuration = Duration(milliseconds: 340);
-  static const Cubic _revealCurve = Cubic(0.22, 1.0, 0.36, 1.0);
+  static const Duration _transitionDuration = Duration(milliseconds: 480);
+  static const Curve _revealCurve = Curves.easeInOutCubic;
 
   final GlobalKey _boundaryKey = GlobalKey();
   late final AnimationController _controller;
@@ -36,6 +36,7 @@ class ThemeTransitionScopeState extends State<ThemeTransitionScope>
 
   ui.Image? _overlayImage;
   Offset? _revealOrigin;
+  bool _shrinkPrevious = false;
 
   @override
   void initState() {
@@ -81,18 +82,25 @@ class ThemeTransitionScopeState extends State<ThemeTransitionScope>
       setState(() {
         _overlayImage = null;
         _revealOrigin = null;
+        _shrinkPrevious = false;
       });
     } else {
       _overlayImage = null;
       _revealOrigin = null;
+      _shrinkPrevious = false;
     }
     _disposeAfterFrame(image);
   }
 
   /// Captures the current rendered frame, executes [applyTheme] in a single
   /// frame underneath, and reveals it smoothly from [origin] (global coordinates).
+  ///
+  /// When [shrinkPrevious] is `true` (Light -> Dark), the previous snapshot
+  /// collapses inward toward [origin]; when `false` (Dark -> Light), the new
+  /// theme expands outward from [origin].
   void runTransition({
     Offset? origin,
+    bool shrinkPrevious = false,
     required VoidCallback applyTheme,
   }) {
     final disableAnimations =
@@ -100,16 +108,7 @@ class ThemeTransitionScopeState extends State<ThemeTransitionScope>
     final boundary =
         _boundaryKey.currentContext?.findRenderObject() as RenderRepaintBoundary?;
 
-    var needsPaint = false;
-    assert(() {
-      needsPaint = boundary?.debugNeedsPaint ?? false;
-      return true;
-    }());
-
-    if (disableAnimations ||
-        boundary == null ||
-        !boundary.hasSize ||
-        needsPaint) {
+    if (disableAnimations || boundary == null || !boundary.hasSize) {
       applyTheme();
       return;
     }
@@ -130,6 +129,7 @@ class ThemeTransitionScopeState extends State<ThemeTransitionScope>
     setState(() {
       _overlayImage = snapshot;
       _revealOrigin = localOrigin;
+      _shrinkPrevious = shrinkPrevious;
     });
     _disposeAfterFrame(previousImage);
 
@@ -164,10 +164,15 @@ class ThemeTransitionScopeState extends State<ThemeTransitionScope>
                           animation: _animation,
                           builder: (context, child) {
                             return ClipPath(
-                              clipper: _InvertedCircularRevealClipper(
-                                center: _revealOrigin!,
-                                progress: _animation.value,
-                              ),
+                              clipper: _shrinkPrevious
+                                  ? _CircularShrinkClipper(
+                                      center: _revealOrigin!,
+                                      progress: _animation.value,
+                                    )
+                                  : _InvertedCircularRevealClipper(
+                                      center: _revealOrigin!,
+                                      progress: _animation.value,
+                                    ),
                               child: child,
                             );
                           },
@@ -212,6 +217,35 @@ class _InvertedCircularRevealClipper extends CustomClipper<Path> {
 
   @override
   bool shouldReclip(covariant _InvertedCircularRevealClipper oldClipper) {
+    return oldClipper.progress != progress || oldClipper.center != center;
+  }
+}
+
+class _CircularShrinkClipper extends CustomClipper<Path> {
+  final Offset center;
+  final double progress;
+
+  const _CircularShrinkClipper({
+    required this.center,
+    required this.progress,
+  });
+
+  @override
+  Path getClip(Size size) {
+    final dx = math.max(center.dx, size.width - center.dx);
+    final dy = math.max(center.dy, size.height - center.dy);
+    final maxRadius = math.sqrt((dx * dx) + (dy * dy));
+    final remainingRadius = maxRadius * (1.0 - progress).clamp(0.0, 1.0);
+
+    final path = Path();
+    if (remainingRadius > 0) {
+      path.addOval(Rect.fromCircle(center: center, radius: remainingRadius));
+    }
+    return path;
+  }
+
+  @override
+  bool shouldReclip(covariant _CircularShrinkClipper oldClipper) {
     return oldClipper.progress != progress || oldClipper.center != center;
   }
 }

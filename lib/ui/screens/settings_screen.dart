@@ -31,6 +31,7 @@ class SettingsScreen extends ConsumerStatefulWidget {
 }
 
 class _SettingsScreenState extends ConsumerState<SettingsScreen> {
+  final GlobalKey _darkModeIconKey = GlobalKey();
   final GlobalKey _darkModeSwitchKey = GlobalKey();
   String _appVersion = '1.0.0';
   String _buildNumber = '1';
@@ -60,12 +61,16 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   }
 
   void _toggleDarkMode(bool nextValue) {
-    Offset? switchCenter;
-    final renderBox =
+    Offset? origin;
+    final iconBox =
+        _darkModeIconKey.currentContext?.findRenderObject() as RenderBox?;
+    final switchBox =
         _darkModeSwitchKey.currentContext?.findRenderObject() as RenderBox?;
-    if (renderBox != null && renderBox.hasSize) {
-      switchCenter = renderBox.localToGlobal(
-        renderBox.size.center(Offset.zero),
+    final targetBox =
+        (iconBox != null && iconBox.hasSize) ? iconBox : switchBox;
+    if (targetBox != null && targetBox.hasSize) {
+      origin = targetBox.localToGlobal(
+        targetBox.size.center(Offset.zero),
       );
     }
 
@@ -73,7 +78,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
     final scope = ThemeTransitionScope.maybeOf(context);
     if (scope != null) {
-      scope.runTransition(origin: switchCenter, applyTheme: apply);
+      scope.runTransition(
+        origin: origin,
+        shrinkPrevious: nextValue,
+        applyTheme: apply,
+      );
     } else {
       apply();
     }
@@ -408,11 +417,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                             context: context,
                             title: l10n.darkMode,
                             subtitle: l10n.darkModeSubtitle,
-                            icon: _buildIconContainer(
-                              context,
-                              enabled
-                                  ? Icons.nightlight_outlined
-                                  : Icons.wb_sunny_outlined,
+                            icon: KeyedSubtree(
+                              key: _darkModeIconKey,
+                              child: _buildIconContainer(
+                                context,
+                                enabled
+                                    ? Icons.nightlight_outlined
+                                    : Icons.wb_sunny_outlined,
+                              ),
                             ),
                             onTap: () => _toggleDarkMode(!enabled),
                             trailing: NeoSwitch(
