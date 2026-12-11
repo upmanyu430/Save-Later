@@ -41,6 +41,21 @@ class CollectionDetailScreen extends ConsumerStatefulWidget {
 class _CollectionDetailScreenState extends ConsumerState<CollectionDetailScreen> {
   bool _isSelectMode = false;
   final Set<int> _selectedIds = {};
+  List<Bookmark>? _lastPrioritizedBookmarks;
+
+  void _prioritizeFolderThumbnails(List<Bookmark> bookmarks) {
+    if (bookmarks.isEmpty || identical(bookmarks, _lastPrioritizedBookmarks)) {
+      return;
+    }
+    _lastPrioritizedBookmarks = bookmarks;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      ref.read(thumbnailPreloaderProvider).prioritizeBookmarks(
+            bookmarks,
+            context: context,
+          );
+    });
+  }
 
   void _showAddLinkModal(BuildContext context, [BookmarkCollection? currentCollection]) {
     showAppModalSheet<void>(
@@ -367,6 +382,10 @@ class _CollectionDetailScreenState extends ConsumerState<CollectionDetailScreen>
     final bookmarksAsync = widget.collectionId != null
         ? ref.watch(collectionBookmarksProvider(widget.collectionId!))
         : ref.watch(unsortedBookmarksProvider);
+    final currentBookmarks = bookmarksAsync.valueOrNull;
+    if (currentBookmarks != null) {
+      _prioritizeFolderThumbnails(currentBookmarks);
+    }
     final subCollectionsAsync = widget.collectionId != null
         ? ref.watch(subCollectionsProvider(widget.collectionId!))
         : const AsyncValue.data(<BookmarkCollection>[]);

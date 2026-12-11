@@ -3,6 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../models/bookmark.dart';
 import '../models/collection.dart';
 import '../repositories/isar_repository.dart';
+import '../services/thumbnail_cache_service.dart';
+import '../services/thumbnail_preloader.dart';
+import '../ui/widgets/bookmark_image.dart';
 import '../utils/tag_helper.dart';
 import '../utils/url_helper.dart';
 
@@ -612,6 +615,17 @@ class CollectionNotifier extends StateNotifier<AsyncValue<void>> {
 final collectionNotifierProvider =
     StateNotifierProvider<CollectionNotifier, AsyncValue<void>>((ref) {
   return CollectionNotifier(ref);
+});
+
+final thumbnailCacheServiceProvider = Provider<ThumbnailCacheService>((ref) {
+  return ThumbnailCacheService.instance;
+});
+
+final thumbnailPreloaderProvider = Provider<ThumbnailPreloader>((ref) {
+  return ThumbnailPreloader(
+    cacheService: ref.watch(thumbnailCacheServiceProvider),
+    onStageResolved: BookmarkImage.recordResolvedStage,
+  );
 });
 
 /// Invalidates all Isar-backed library providers so the UI reloads fresh data

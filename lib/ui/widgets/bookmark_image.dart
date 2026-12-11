@@ -1,5 +1,7 @@
 import 'dart:async';
+import 'dart:io';
 import 'package:flutter/material.dart';
+import '../../services/thumbnail_cache_service.dart';
 import '../../utils/url_helper.dart';
 
 /// Displays a bookmark's preview image with graceful degradation:
@@ -19,13 +21,19 @@ class BookmarkImage extends StatefulWidget {
   final String? imageUrl;
   final String url;
   final Widget fallback;
+  final ThumbnailCacheService? cacheService;
 
   const BookmarkImage({
     super.key,
     required this.url,
     required this.fallback,
     this.imageUrl,
+    this.cacheService,
   });
+
+  static void recordResolvedStage(String url, String? imageUrl, int stage) {
+    _BookmarkImageState.recordStageFor(url, imageUrl, stage);
+  }
 
   @override
   State<BookmarkImage> createState() => _BookmarkImageState();
@@ -45,8 +53,26 @@ class _BookmarkImageState extends State<BookmarkImage>
   late final AnimationController _fadeController;
   late final Animation<double> _fadeAnimation;
   bool _didStartFade = false;
+  File? _resolvedFile;
+  String? _resolvingUrl;
+  bool _useNetworkFallback = false;
 
-  String get _cacheKey => '${widget.url}|${widget.imageUrl ?? ''}';
+  ThumbnailCacheService get _cache =>
+      widget.cacheService ?? ThumbnailCacheService.instance;
+
+  static String _buildCacheKey(String url, String? imageUrl) =>
+      '$url|${imageUrl ?? ''}';
+
+  String get _cacheKey => _buildCacheKey(widget.url, widget.imageUrl);
+
+  static void recordStageFor(String url, String? imageUrl, int stage) {
+    final key = _buildCacheKey(url, imageUrl);
+    _stageCache.remove(key);
+    _stageCache[key] = stage;
+    if (_stageCache.length > _maxStageCacheEntries) {
+      _stageCache.remove(_stageCache.keys.first);
+    }
+  }
 
   int _initialStageForWidget() {
     final cached = _stageCache[_cacheKey];
@@ -80,6 +106,7 @@ class _BookmarkImageState extends State<BookmarkImage>
       curve: Curves.easeOut,
     );
     _stage = _initialStageForWidget();
+    _resolveCurrentStageFile();
     _scheduleTimeout();
   }
 
@@ -90,7 +117,11 @@ class _BookmarkImageState extends State<BookmarkImage>
       _timeoutTimer?.cancel();
       _didStartFade = false;
       _fadeController.value = 0.0;
+      _resolvedFile = null;
+      _resolvingUrl = null;
+      _useNetworkFallback = false;
       _stage = _initialStageForWidget();
+      _resolveCurrentStageFile();
       _scheduleTimeout();
     }
   }
@@ -107,7 +138,7 @@ class _BookmarkImageState extends State<BookmarkImage>
 
   void _scheduleTimeout() {
     _timeoutTimer?.cancel();
-    if (_stage >= _dead) return;
+    if (_stage >= _dead || _resolvedFile != null) return;
 
     final timeoutDuration = _stage == _storedImage
         ? const Duration(seconds: 8)
@@ -127,14 +158,50 @@ class _BookmarkImageState extends State<BookmarkImage>
       setState(() {
         _didStartFade = false;
         _fadeController.value = 0.0;
+        _resolvedFile = null;
+        _resolvingUrl = null;
+        _useNetworkFallback = false;
         if (_stage >= _dead) {
           _stage = _dead;
         } else {
           _stage++;
+          _resolveCurrentStageFile();
           _scheduleTimeout();
         }
         _recordStage(_stage);
       });
+    });
+  }
+
+  void _resolveCurrentStageFile() {
+    if (_stage >= _dead) return;
+    final url = _networkUrl();
+    if (url.trim().isEmpty) return;
+
+    final syncFile = _cache.getCachedFileSync(url);
+    if (syncFile != null) {
+      _resolvedFile = syncFile;
+      _resolvingUrl = url;
+      _timeoutTimer?.cancel();
+      return;
+    }
+
+    if (_resolvingUrl == url) return;
+    _resolvingUrl = url;
+    _cache.getOrFetch(url).then((file) {
+      if (!mounted || _resolvingUrl != url) return;
+      if (file != null) {
+        _timeoutTimer?.cancel();
+        setState(() {
+          _resolvedFile = file;
+        });
+      } else if (_cache.isInitialized) {
+        _advanceStage();
+      } else {
+        setState(() {
+          _useNetworkFallback = true;
+        });
+      }
     });
   }
 
@@ -162,55 +229,80 @@ class _BookmarkImageState extends State<BookmarkImage>
     }
 
     final dpr = MediaQuery.devicePixelRatioOf(context);
+    final fileToRender = _resolvedFile ?? _cache.getCachedFileSync(url);
+
+    Widget buildImageFrame(
+      BuildContext context,
+      Widget child,
+      int? frame,
+      bool wasSynchronouslyLoaded,
+    ) {
+      if (wasSynchronouslyLoaded) {
+        _timeoutTimer?.cancel();
+        _recordStage(_stage);
+        return child;
+      }
+      if (frame != null && !_didStartFade) {
+        _didStartFade = true;
+        _timeoutTimer?.cancel();
+        _recordStage(_stage);
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) {
+            _fadeController.forward(from: 0.0);
+          }
+        });
+      }
+      return FadeTransition(
+        opacity: _fadeAnimation,
+        child: child,
+      );
+    }
 
     return Stack(
       fit: StackFit.expand,
       children: [
         // Always display the fallback underneath immediately so no grey void is ever visible
         widget.fallback,
-        LayoutBuilder(
-          builder: (context, constraints) {
-            final cacheWidth =
-                constraints.hasBoundedWidth && constraints.maxWidth > 0
-                    ? (constraints.maxWidth * dpr).round().clamp(160, 1200)
-                    : null;
+        if (fileToRender != null || _useNetworkFallback)
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final cacheWidth =
+                  constraints.hasBoundedWidth && constraints.maxWidth > 0
+                      ? (constraints.maxWidth * dpr).round().clamp(160, 1200)
+                      : null;
 
-            return Image.network(
-              url,
-              key: ValueKey(url),
-              fit: BoxFit.cover,
-              cacheWidth: cacheWidth,
-              gaplessPlayback: true,
-              filterQuality: FilterQuality.medium,
-              frameBuilder: (context, child, frame, wasSynchronouslyLoaded) {
-                if (wasSynchronouslyLoaded) {
-                  _timeoutTimer?.cancel();
-                  _recordStage(_stage);
-                  return child;
-                }
-                if (frame != null && !_didStartFade) {
-                  _didStartFade = true;
-                  _timeoutTimer?.cancel();
-                  _recordStage(_stage);
-                  WidgetsBinding.instance.addPostFrameCallback((_) {
-                    if (mounted) {
-                      _fadeController.forward(from: 0.0);
-                    }
-                  });
-                }
-                return FadeTransition(
-                  opacity: _fadeAnimation,
-                  child: child,
+              if (fileToRender != null) {
+                return Image.file(
+                  fileToRender,
+                  key: ValueKey(fileToRender.path),
+                  fit: BoxFit.cover,
+                  cacheWidth: cacheWidth,
+                  gaplessPlayback: true,
+                  filterQuality: FilterQuality.medium,
+                  frameBuilder: buildImageFrame,
+                  errorBuilder: (_, __, ___) {
+                    _advanceStage();
+                    return const SizedBox.expand();
+                  },
                 );
-              },
-              errorBuilder: (_, __, ___) {
-                _advanceStage();
-                // Fallback is already displayed underneath in the stack
-                return const SizedBox.expand();
-              },
-            );
-          },
-        ),
+              }
+
+              return Image.network(
+                url,
+                key: ValueKey(url),
+                fit: BoxFit.cover,
+                cacheWidth: cacheWidth,
+                gaplessPlayback: true,
+                filterQuality: FilterQuality.medium,
+                frameBuilder: buildImageFrame,
+                errorBuilder: (_, __, ___) {
+                  _advanceStage();
+                  // Fallback is already displayed underneath in the stack
+                  return const SizedBox.expand();
+                },
+              );
+            },
+          ),
       ],
     );
   }

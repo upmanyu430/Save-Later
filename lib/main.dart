@@ -46,6 +46,7 @@ const _darkSystemUiOverlayStyle = SystemUiOverlayStyle(
 
 Future<void> main() async {
   final widgetsBinding = WidgetsFlutterBinding.ensureInitialized();
+  PaintingBinding.instance.imageCache.maximumSizeBytes = 150 << 20;
   FlutterNativeSplash.preserve(widgetsBinding: widgetsBinding);
   await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
   SystemChrome.setSystemUIOverlayStyle(_lightSystemUiOverlayStyle);
@@ -286,6 +287,7 @@ class _SaveLaterAppState extends ConsumerState<SaveLaterApp>
       hapticFeedback: widget.hapticFeedback,
     );
     _subscribeToDatabaseChanges();
+    ref.read(thumbnailCacheServiceProvider).init();
   }
 
   Future<void> _subscribeToDatabaseChanges() async {
@@ -331,6 +333,12 @@ class _SaveLaterAppState extends ConsumerState<SaveLaterApp>
 
   @override
   Widget build(BuildContext context) {
+    ref.listen<AsyncValue<List<Bookmark>>>(bookmarksProvider, (_, next) {
+      next.whenData((bookmarks) {
+        ref.read(thumbnailPreloaderProvider).prewarmBookmarks(bookmarks);
+      });
+    });
+
     final (themeMode, locale, darkMode, hapticFeedback) = ref.watch(
       appSettingsProvider.select(
         (s) => (s.themeMode, s.locale, s.darkMode, s.hapticFeedback),
