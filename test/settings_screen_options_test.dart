@@ -86,7 +86,7 @@ void main() {
     expect(find.text('Terms of Service'), findsOneWidget);
 
     expect(find.text('ACCOUNT'), findsOneWidget);
-    expect(find.text('Rate Save Later on Google Play'), findsOneWidget);
+    expect(find.text('Rate Save Later on Google Play'), findsNothing);
     expect(find.text('Delete All Data'), findsOneWidget);
 
     expect(find.text('UPDATES'), findsOneWidget);
@@ -473,16 +473,6 @@ void main() {
     expect(restoreBtn.borderRadius, 28.0);
 
     await tester.tap(find.byIcon(Icons.close));
-    await tester.pumpAndSettle();
-
-    // Tap Rate Save Later on Google Play -> opens Coming Soon modal
-    final rateTile = find.text('Rate Save Later on Google Play');
-    await tester.ensureVisible(rateTile);
-    await tester.tap(rateTile);
-    await tester.pumpAndSettle();
-    expect(find.text('Google Play Rating Coming Soon'), findsOneWidget);
-
-    await tester.tap(find.text('Got it'));
     await tester.pumpAndSettle();
 
     // Tap Copy user ID -> copies UUIDv4 to clipboard

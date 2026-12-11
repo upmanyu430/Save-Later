@@ -308,27 +308,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     );
   }
 
-  Widget _buildRateBadgeIcon(BuildContext context) {
-    final colors = context.appColors;
-    return Container(
-      width: 40,
-      height: 40,
-      decoration: BoxDecoration(
-        color: AppTheme.accent,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(
-          color: colors.onAccent,
-          width: 1.5,
-        ),
-      ),
-      child: Icon(
-        Icons.star_rounded,
-        color: colors.onAccent,
-        size: 24,
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
@@ -638,26 +617,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   _buildGroupedSection(
                     context,
                     [
-                      _buildSettingRow(
-                        context: context,
-                        title: l10n.rateAppTitle(AppConfig.appName),
-                        subtitle: l10n.rateAppSubtitle(AppConfig.appName),
-                        icon: _buildRateBadgeIcon(context),
-                        onTap: () {
-                          _triggerHapticIfEnabled();
-                          ComingSoonModal.show(
-                            context,
-                            icon: Icons.star_rounded,
-                            iconBackgroundColor: AppTheme.accent,
-                            title: l10n.rateAppComingSoonTitle,
-                            body: l10n.rateAppComingSoonBody(AppConfig.appName),
-                          );
-                        },
-                        trailing: Icon(
-                          Icons.chevron_right,
-                          color: colors.textSecondary,
-                        ),
-                      ),
                       _buildSettingRow(
                         context: context,
                         title: l10n.deleteAllData,
