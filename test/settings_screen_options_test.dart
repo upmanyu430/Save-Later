@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_gen/gen_l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -94,7 +93,7 @@ void main() {
     expect(find.text('Current version: 1.7.2'), findsOneWidget);
 
     expect(find.text('Version 1.7.2 (build 21)'), findsOneWidget);
-    expect(find.text('Copy user ID'), findsOneWidget);
+    expect(find.text('Copy user ID'), findsNothing);
 
     final groupedCards = tester.widgetList<NeoBox>(find.byType(NeoBox)).toList();
     expect(groupedCards, hasLength(5));
@@ -366,26 +365,10 @@ void main() {
     expect(find.text('My Custom\nLibrary'), findsOneWidget);
   });
 
-  testWidgets('Cloud Sync opens Coming Soon sheet and Copy user ID copies persistent UUID to clipboard', (tester) async {
+  testWidgets('Cloud Sync opens Coming Soon sheet', (tester) async {
     tester.view.physicalSize = const Size(800, 1800);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
-
-    String? copiedClipboardText;
-    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-      SystemChannels.platform,
-      (MethodCall methodCall) async {
-        if (methodCall.method == 'Clipboard.setData') {
-          copiedClipboardText =
-              (methodCall.arguments as Map<dynamic, dynamic>)['text'] as String?;
-        }
-        return null;
-      },
-    );
-    addTearDown(() {
-      tester.binding.defaultBinaryMessenger
-          .setMockMethodCallHandler(SystemChannels.platform, null);
-    });
 
     await tester.pumpWidget(
       ProviderScope(
@@ -474,16 +457,6 @@ void main() {
 
     await tester.tap(find.byIcon(Icons.close));
     await tester.pumpAndSettle();
-
-    // Tap Copy user ID -> copies UUIDv4 to clipboard
-    final copyButton = find.text('Copy user ID');
-    await tester.ensureVisible(copyButton);
-    await tester.tap(copyButton);
-    await tester.pumpAndSettle();
-
-    expect(copiedClipboardText, isNotNull);
-    expect(copiedClipboardText!.length, 36);
-    expect(find.text('User ID copied to clipboard'), findsOneWidget);
   });
 
   testWidgets('ThemeTransitionScope reveals Dark Mode <-> Light Mode smoothly and handles rapid interrupts', (tester) async {

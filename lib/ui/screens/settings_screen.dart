@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_gen/gen_l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -111,20 +110,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         );
       }
     }
-  }
-
-  Future<void> _copyUserId() async {
-    _triggerHapticIfEnabled();
-    if (ref.read(appSettingsProvider).userId.isEmpty) {
-      await ref.read(appSettingsProvider.notifier).ensureLoaded();
-    }
-    final resolvedId = ref.read(appSettingsProvider).userId;
-    await Clipboard.setData(ClipboardData(text: resolvedId));
-    if (!mounted) return;
-    final l10n = AppLocalizations.of(context)!;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(l10n.userIdCopied)),
-    );
   }
 
   Future<void> _deleteData(BuildContext ctx) async {
@@ -681,29 +666,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         color: colors.textMuted,
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                  Center(
-                    child: TextButton(
-                      onPressed: _copyUserId,
-                      style: TextButton.styleFrom(
-                        enableFeedback: AppHaptics.isEnabled,
-                        minimumSize: const Size(44, 44),
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: AppDimensions.paddingMd,
-                          vertical: AppDimensions.paddingSm,
-                        ),
-                      ),
-                      child: Text(
-                        l10n.copyUserId,
-                        style: TextStyle(
-                          color: colors.textMuted,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                          decoration: TextDecoration.underline,
-                          decorationColor: colors.textMuted,
-                        ),
                       ),
                     ),
                   ),
