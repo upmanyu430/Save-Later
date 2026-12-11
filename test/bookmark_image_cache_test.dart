@@ -72,16 +72,23 @@ void main() {
               url: 'https://example.com/article',
               imageUrl: imageUrl,
               cacheService: cache,
-              fallback: const ColoredBox(color: Colors.amber),
+              fallback: const Center(child: Icon(Icons.link)),
             ),
           ),
         ),
       ),
     );
     await tester.pump();
+    for (var i = 0; i < 15 && find.byIcon(Icons.link).evaluate().isNotEmpty; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+      await tester.pump(const Duration(milliseconds: 250));
+    }
 
     expect(client.requestedUrls, hasLength(1));
     expect(find.byType(Image), findsOneWidget);
+    expect(find.byIcon(Icons.link), findsNothing);
   });
 
   testWidgets('BookmarkImage advances to fallback screenshot when primary fetch fails', (tester) async {

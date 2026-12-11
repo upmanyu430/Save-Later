@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import '../../services/thumbnail_cache_service.dart';
+import '../../theme/app_theme.dart';
 import '../../utils/url_helper.dart';
 
 /// Displays a bookmark's preview image with graceful degradation:
@@ -53,6 +54,7 @@ class _BookmarkImageState extends State<BookmarkImage>
   late final AnimationController _fadeController;
   late final Animation<double> _fadeAnimation;
   bool _didStartFade = false;
+  bool _isImageFullyVisible = false;
   File? _resolvedFile;
   String? _resolvingUrl;
   bool _useNetworkFallback = false;
@@ -105,6 +107,15 @@ class _BookmarkImageState extends State<BookmarkImage>
       parent: _fadeController,
       curve: Curves.easeOut,
     );
+    _fadeController.addStatusListener((status) {
+      if (status == AnimationStatus.completed &&
+          mounted &&
+          !_isImageFullyVisible) {
+        setState(() {
+          _isImageFullyVisible = true;
+        });
+      }
+    });
     _stage = _initialStageForWidget();
     _resolveCurrentStageFile();
     _scheduleTimeout();
@@ -116,6 +127,7 @@ class _BookmarkImageState extends State<BookmarkImage>
     if (oldWidget.url != widget.url || oldWidget.imageUrl != widget.imageUrl) {
       _timeoutTimer?.cancel();
       _didStartFade = false;
+      _isImageFullyVisible = false;
       _fadeController.value = 0.0;
       _resolvedFile = null;
       _resolvingUrl = null;
@@ -157,6 +169,7 @@ class _BookmarkImageState extends State<BookmarkImage>
       if (!mounted) return;
       setState(() {
         _didStartFade = false;
+        _isImageFullyVisible = false;
         _fadeController.value = 0.0;
         _resolvedFile = null;
         _resolvingUrl = null;
@@ -240,6 +253,15 @@ class _BookmarkImageState extends State<BookmarkImage>
       if (wasSynchronouslyLoaded) {
         _timeoutTimer?.cancel();
         _recordStage(_stage);
+        if (!_isImageFullyVisible) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted && !_isImageFullyVisible) {
+              setState(() {
+                _isImageFullyVisible = true;
+              });
+            }
+          });
+        }
         return child;
       }
       if (frame != null && !_didStartFade) {
@@ -261,8 +283,14 @@ class _BookmarkImageState extends State<BookmarkImage>
     return Stack(
       fit: StackFit.expand,
       children: [
-        // Always display the fallback underneath immediately so no grey void is ever visible
-        widget.fallback,
+        ColoredBox(color: context.appColors.surfaceSubtle),
+        // Show fallback while loading, then fade it out so transparent PNGs
+        // never let placeholder icons bleed through.
+        if (!_isImageFullyVisible)
+          FadeTransition(
+            opacity: ReverseAnimation(_fadeAnimation),
+            child: widget.fallback,
+          ),
         if (fileToRender != null || _useNetworkFallback)
           LayoutBuilder(
             builder: (context, constraints) {
