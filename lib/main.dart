@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_native_splash/flutter_native_splash.dart';
@@ -7,6 +8,7 @@ import 'package:receive_sharing_intent/receive_sharing_intent.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'models/collection.dart';
 import 'providers/app_settings_provider.dart';
+import 'providers/providers.dart';
 import 'theme/app_theme.dart';
 import 'utils/app_haptics.dart';
 import 'ui/screens/home_screen.dart';
@@ -264,12 +266,17 @@ class SaveLaterApp extends ConsumerStatefulWidget {
   ConsumerState<SaveLaterApp> createState() => _SaveLaterAppState();
 }
 
-class _SaveLaterAppState extends ConsumerState<SaveLaterApp> {
+class _SaveLaterAppState extends ConsumerState<SaveLaterApp>
+    with WidgetsBindingObserver {
   late final GoRouter _router;
+  StreamSubscription<void>? _bookmarksSub;
+  StreamSubscription<void>? _collectionsSub;
+  Timer? _refreshDebounceTimer;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     final initialLocation =
         (!widget.hasSeenWelcome && !widget.skipLaunchAnimation)
             ? '/welcome'
@@ -278,10 +285,46 @@ class _SaveLaterAppState extends ConsumerState<SaveLaterApp> {
       initialLocation: initialLocation,
       hapticFeedback: widget.hapticFeedback,
     );
+    _subscribeToDatabaseChanges();
+  }
+
+  Future<void> _subscribeToDatabaseChanges() async {
+    try {
+      final isar = await ref.read(repositoryProvider).db;
+      if (!mounted) return;
+      _bookmarksSub = isar.bookmarks.watchLazy().listen((_) {
+        _scheduleLibraryRefresh();
+      });
+      _collectionsSub = isar.bookmarkCollections.watchLazy().listen((_) {
+        _scheduleLibraryRefresh();
+      });
+    } catch (_) {
+      // Widget tests may stub repositoryProvider.db with an error.
+    }
+  }
+
+  void _scheduleLibraryRefresh() {
+    _refreshDebounceTimer?.cancel();
+    _refreshDebounceTimer = Timer(const Duration(milliseconds: 50), () {
+      if (mounted) {
+        invalidateLibraryProviders(ref);
+      }
+    });
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && mounted) {
+      invalidateLibraryProviders(ref);
+    }
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _refreshDebounceTimer?.cancel();
+    _bookmarksSub?.cancel();
+    _collectionsSub?.cancel();
     _router.dispose();
     super.dispose();
   }

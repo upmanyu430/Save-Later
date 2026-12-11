@@ -614,6 +614,20 @@ final collectionNotifierProvider =
   return CollectionNotifier(ref);
 });
 
+/// Invalidates all Isar-backed library providers so the UI reloads fresh data
+/// when another Flutter engine/activity (e.g. a share-sheet launch) writes to
+/// the shared database while this engine is in the background.
+void invalidateLibraryProviders(WidgetRef ref) {
+  ref.invalidate(collectionsProvider);
+  ref.invalidate(allCollectionsProvider);
+  ref.invalidate(singleCollectionProvider);
+  ref.invalidate(subCollectionsProvider);
+  ref.invalidate(bookmarksProvider);
+  ref.invalidate(unsortedBookmarksProvider);
+  ref.invalidate(collectionBookmarksProvider);
+  ref.invalidate(allTagsProvider);
+}
+
 
 
 
