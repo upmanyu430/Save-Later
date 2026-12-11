@@ -37,6 +37,7 @@ class ThemeTransitionScopeState extends State<ThemeTransitionScope>
   ui.Image? _overlayImage;
   Offset? _revealOrigin;
   bool _shrinkPrevious = false;
+  int _transitionEpoch = 0;
 
   @override
   void initState() {
@@ -51,8 +52,7 @@ class ThemeTransitionScopeState extends State<ThemeTransitionScope>
     );
     _reverseFadeAnimation = Tween<double>(begin: 1.0, end: 0.0).animate(_animation);
     _controller.addStatusListener((status) {
-      if (status == AnimationStatus.completed ||
-          status == AnimationStatus.dismissed) {
+      if (status == AnimationStatus.completed) {
         _clearOverlayImage();
       }
     });
@@ -92,36 +92,13 @@ class ThemeTransitionScopeState extends State<ThemeTransitionScope>
     _disposeAfterFrame(image);
   }
 
-  /// Captures the current rendered frame, executes [applyTheme] in a single
-  /// frame underneath, and reveals it smoothly from [origin] (global coordinates).
-  ///
-  /// When [shrinkPrevious] is `true` (Light -> Dark), the previous snapshot
-  /// collapses inward toward [origin]; when `false` (Dark -> Light), the new
-  /// theme expands outward from [origin].
-  void runTransition({
-    Offset? origin,
-    bool shrinkPrevious = false,
+  void _startReveal({
+    required ui.Image snapshot,
+    required RenderRepaintBoundary boundary,
+    required Offset? origin,
+    required bool shrinkPrevious,
     required VoidCallback applyTheme,
   }) {
-    final disableAnimations =
-        MediaQuery.maybeOf(context)?.disableAnimations ?? false;
-    final boundary =
-        _boundaryKey.currentContext?.findRenderObject() as RenderRepaintBoundary?;
-
-    if (disableAnimations || boundary == null || !boundary.hasSize) {
-      applyTheme();
-      return;
-    }
-
-    ui.Image? snapshot;
-    try {
-      final dpr = MediaQuery.maybeOf(context)?.devicePixelRatio ?? 1.0;
-      snapshot = boundary.toImageSync(pixelRatio: math.min(dpr, 2.0));
-    } catch (_) {
-      applyTheme();
-      return;
-    }
-
     final localOrigin =
         origin != null ? boundary.globalToLocal(origin) : null;
     final previousImage = _overlayImage;
@@ -135,6 +112,65 @@ class ThemeTransitionScopeState extends State<ThemeTransitionScope>
 
     applyTheme();
     _controller.forward(from: 0.0);
+  }
+
+  /// Captures the current rendered frame, executes [applyTheme] in a single
+  /// frame underneath, and reveals it smoothly from [origin] (global coordinates).
+  ///
+  /// When [shrinkPrevious] is `true` (Light -> Dark), the previous snapshot
+  /// collapses inward toward [origin]; when `false` (Dark -> Light), the new
+  /// theme expands outward from [origin].
+  void runTransition({
+    Offset? origin,
+    bool shrinkPrevious = false,
+    required VoidCallback applyTheme,
+  }) {
+    final epoch = ++_transitionEpoch;
+    final disableAnimations =
+        MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+    final boundary =
+        _boundaryKey.currentContext?.findRenderObject() as RenderRepaintBoundary?;
+
+    if (disableAnimations || boundary == null || !boundary.hasSize) {
+      applyTheme();
+      return;
+    }
+
+    final dpr = MediaQuery.maybeOf(context)?.devicePixelRatio ?? 1.0;
+    final pixelRatio = math.min(dpr, 2.0);
+
+    try {
+      final snapshot = boundary.toImageSync(pixelRatio: pixelRatio);
+      _startReveal(
+        snapshot: snapshot,
+        boundary: boundary,
+        origin: origin,
+        shrinkPrevious: shrinkPrevious,
+        applyTheme: applyTheme,
+      );
+      return;
+    } catch (_) {
+      // Boundary needs paint on this frame (e.g. switch/ink ripple); wait for
+      // the frame to finish painting via async toImage before switching theme.
+    }
+
+    boundary.toImage(pixelRatio: pixelRatio).then((snapshot) {
+      if (!mounted || epoch != _transitionEpoch) {
+        snapshot.dispose();
+        return;
+      }
+      _startReveal(
+        snapshot: snapshot,
+        boundary: boundary,
+        origin: origin,
+        shrinkPrevious: shrinkPrevious,
+        applyTheme: applyTheme,
+      );
+    }).catchError((_) {
+      if (mounted && epoch == _transitionEpoch) {
+        applyTheme();
+      }
+    });
   }
 
   @override

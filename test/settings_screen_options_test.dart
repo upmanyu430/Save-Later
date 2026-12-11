@@ -519,11 +519,12 @@ void main() {
 
     // Toggle Light -> Dark via Dark Mode row
     await tester.tap(find.text('Dark Mode'));
-    await tester.pump(const Duration(milliseconds: 80));
+    await tester.pump(const Duration(milliseconds: 120));
     expect(
       tester.widget<Scaffold>(find.byType(Scaffold)).backgroundColor,
       AppColors.dark.background,
     );
+    expect(find.byType(RawImage), findsOneWidget);
 
     // Rapidly interrupt mid-transition Dark -> Light
     await tester.tap(find.text('Dark Mode'));
@@ -533,14 +534,20 @@ void main() {
       AppColors.light.background,
     );
 
-    // Complete a full Dark -> Light cycle after settling
+    // Complete a full Light -> Dark cycle after settling
     await tester.tap(find.text('Dark Mode'));
+    await tester.pump(const Duration(milliseconds: 240));
+    expect(find.byType(RawImage), findsOneWidget);
     await tester.pumpAndSettle();
     expect(
       tester.widget<Scaffold>(find.byType(Scaffold)).backgroundColor,
       AppColors.dark.background,
     );
+
+    // Complete a full Dark -> Light cycle after settling
     await tester.tap(find.text('Dark Mode'));
+    await tester.pump(const Duration(milliseconds: 240));
+    expect(find.byType(RawImage), findsOneWidget);
     await tester.pumpAndSettle();
     expect(
       tester.widget<Scaffold>(find.byType(Scaffold)).backgroundColor,
