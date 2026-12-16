@@ -11,7 +11,6 @@ import 'package:save_later/ui/screens/settings_screen.dart';
 import 'package:save_later/ui/widgets/neo_button.dart';
 import 'package:save_later/ui/widgets/neo_pressable.dart';
 import 'package:save_later/ui/widgets/neo_switch.dart';
-import 'package:save_later/ui/widgets/theme_transition_overlay.dart';
 import 'package:save_later/utils/app_haptics.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
