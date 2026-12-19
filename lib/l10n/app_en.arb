@@ -233,7 +233,7 @@
   "@refreshLinkMetadata": {
     "description": "Title of confirmation dialog to refresh link metadata"
   },
-  "refreshMetadataDescription": "Refresh updates the link preview (title, image, description). Your notes, pin state, and collection will remain unchanged.",
+  "refreshMetadataDescription": "Refresh updates the link preview (description and any non-custom title or image). Your custom headline, custom image, notes, pin state, and collection will remain unchanged.",
   "@refreshMetadataDescription": {
     "description": "Description in refresh metadata confirmation dialog"
   },

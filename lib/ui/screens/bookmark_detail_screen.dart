@@ -643,16 +643,14 @@ class _BookmarkDetailScreenState extends ConsumerState<BookmarkDetailScreen> {
                                     onSave: () async {
                                       final newTitle = _titleController.text.trim();
                                       if (newTitle.isNotEmpty) {
-                                        bookmark.title = newTitle;
-                                        await ref.read(repositoryProvider).updateBookmark(bookmark);
-                                        ref.invalidate(bookmarksProvider);
-                                        if (bookmark.collection.value != null) {
-                                          ref.invalidate(collectionBookmarksProvider(bookmark.collection.value!.id));
+                                        await ref
+                                            .read(bookmarkNotifierProvider.notifier)
+                                            .updateTitle(bookmark, newTitle);
+                                        if (mounted) {
+                                          setState(() {
+                                            _isEditingTitle = false;
+                                          });
                                         }
-                                        ref.invalidate(unsortedBookmarksProvider);
-                                        setState(() {
-                                          _isEditingTitle = false;
-                                        });
                                       }
                                     },
                                   ),
@@ -797,6 +795,10 @@ class _BookmarkDetailScreenState extends ConsumerState<BookmarkDetailScreen> {
                                       final confirmed = await _showRefreshDialog();
                                       if (confirmed != true) return;
 
+                                      if (_notesEdited &&
+                                          _notesController.text != _lastSavedNotes) {
+                                        await _saveNotes(_notesController.text);
+                                      }
                                       ref.read(bookmarkNotifierProvider.notifier).refreshMetadata(bookmark);
                                       if (context.mounted) {
                                         Navigator.of(context).pop();

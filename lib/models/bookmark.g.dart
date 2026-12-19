@@ -32,38 +32,48 @@ const BookmarkSchema = CollectionSchema(
       name: r'imageUrl',
       type: IsarType.string,
     ),
-    r'isPinned': PropertySchema(
+    r'isImageCustom': PropertySchema(
       id: 3,
+      name: r'isImageCustom',
+      type: IsarType.bool,
+    ),
+    r'isPinned': PropertySchema(
+      id: 4,
       name: r'isPinned',
       type: IsarType.bool,
     ),
     r'isRead': PropertySchema(
-      id: 4,
+      id: 5,
       name: r'isRead',
       type: IsarType.bool,
     ),
+    r'isTitleCustom': PropertySchema(
+      id: 6,
+      name: r'isTitleCustom',
+      type: IsarType.bool,
+    ),
     r'notes': PropertySchema(
-      id: 5,
+      id: 7,
       name: r'notes',
       type: IsarType.string,
     ),
     r'sourceDomain': PropertySchema(
-      id: 6,
+      id: 8,
       name: r'sourceDomain',
       type: IsarType.string,
     ),
     r'tags': PropertySchema(
-      id: 7,
+      id: 9,
       name: r'tags',
       type: IsarType.stringList,
     ),
     r'title': PropertySchema(
-      id: 8,
+      id: 10,
       name: r'title',
       type: IsarType.string,
     ),
     r'url': PropertySchema(
-      id: 9,
+      id: 11,
       name: r'url',
       type: IsarType.string,
     )
@@ -180,13 +190,15 @@ void _bookmarkSerialize(
   writer.writeDateTime(offsets[0], object.createdAt);
   writer.writeString(offsets[1], object.description);
   writer.writeString(offsets[2], object.imageUrl);
-  writer.writeBool(offsets[3], object.isPinned);
-  writer.writeBool(offsets[4], object.isRead);
-  writer.writeString(offsets[5], object.notes);
-  writer.writeString(offsets[6], object.sourceDomain);
-  writer.writeStringList(offsets[7], object.tags);
-  writer.writeString(offsets[8], object.title);
-  writer.writeString(offsets[9], object.url);
+  writer.writeBool(offsets[3], object.isImageCustom);
+  writer.writeBool(offsets[4], object.isPinned);
+  writer.writeBool(offsets[5], object.isRead);
+  writer.writeBool(offsets[6], object.isTitleCustom);
+  writer.writeString(offsets[7], object.notes);
+  writer.writeString(offsets[8], object.sourceDomain);
+  writer.writeStringList(offsets[9], object.tags);
+  writer.writeString(offsets[10], object.title);
+  writer.writeString(offsets[11], object.url);
 }
 
 Bookmark _bookmarkDeserialize(
@@ -200,13 +212,15 @@ Bookmark _bookmarkDeserialize(
   object.description = reader.readStringOrNull(offsets[1]);
   object.id = id;
   object.imageUrl = reader.readStringOrNull(offsets[2]);
-  object.isPinned = reader.readBool(offsets[3]);
-  object.isRead = reader.readBool(offsets[4]);
-  object.notes = reader.readString(offsets[5]);
-  object.sourceDomain = reader.readStringOrNull(offsets[6]);
-  object.tags = reader.readStringList(offsets[7]) ?? [];
-  object.title = reader.readStringOrNull(offsets[8]);
-  object.url = reader.readString(offsets[9]);
+  object.isImageCustom = reader.readBool(offsets[3]);
+  object.isPinned = reader.readBool(offsets[4]);
+  object.isRead = reader.readBool(offsets[5]);
+  object.isTitleCustom = reader.readBool(offsets[6]);
+  object.notes = reader.readString(offsets[7]);
+  object.sourceDomain = reader.readStringOrNull(offsets[8]);
+  object.tags = reader.readStringList(offsets[9]) ?? [];
+  object.title = reader.readStringOrNull(offsets[10]);
+  object.url = reader.readString(offsets[11]);
   return object;
 }
 
@@ -228,14 +242,18 @@ P _bookmarkDeserializeProp<P>(
     case 4:
       return (reader.readBool(offset)) as P;
     case 5:
-      return (reader.readString(offset)) as P;
+      return (reader.readBool(offset)) as P;
     case 6:
-      return (reader.readStringOrNull(offset)) as P;
+      return (reader.readBool(offset)) as P;
     case 7:
-      return (reader.readStringList(offset) ?? []) as P;
+      return (reader.readString(offset)) as P;
     case 8:
       return (reader.readStringOrNull(offset)) as P;
     case 9:
+      return (reader.readStringList(offset) ?? []) as P;
+    case 10:
+      return (reader.readStringOrNull(offset)) as P;
+    case 11:
       return (reader.readString(offset)) as P;
     default:
       throw IsarError('Unknown property with id $propertyId');
@@ -937,6 +955,16 @@ extension BookmarkQueryFilter
     });
   }
 
+  QueryBuilder<Bookmark, Bookmark, QAfterFilterCondition> isImageCustomEqualTo(
+      bool value) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.equalTo(
+        property: r'isImageCustom',
+        value: value,
+      ));
+    });
+  }
+
   QueryBuilder<Bookmark, Bookmark, QAfterFilterCondition> isPinnedEqualTo(
       bool value) {
     return QueryBuilder.apply(this, (query) {
@@ -952,6 +980,16 @@ extension BookmarkQueryFilter
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(FilterCondition.equalTo(
         property: r'isRead',
+        value: value,
+      ));
+    });
+  }
+
+  QueryBuilder<Bookmark, Bookmark, QAfterFilterCondition> isTitleCustomEqualTo(
+      bool value) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.equalTo(
+        property: r'isTitleCustom',
         value: value,
       ));
     });
@@ -1787,6 +1825,18 @@ extension BookmarkQuerySortBy on QueryBuilder<Bookmark, Bookmark, QSortBy> {
     });
   }
 
+  QueryBuilder<Bookmark, Bookmark, QAfterSortBy> sortByIsImageCustom() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'isImageCustom', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Bookmark, Bookmark, QAfterSortBy> sortByIsImageCustomDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'isImageCustom', Sort.desc);
+    });
+  }
+
   QueryBuilder<Bookmark, Bookmark, QAfterSortBy> sortByIsPinned() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'isPinned', Sort.asc);
@@ -1808,6 +1858,18 @@ extension BookmarkQuerySortBy on QueryBuilder<Bookmark, Bookmark, QSortBy> {
   QueryBuilder<Bookmark, Bookmark, QAfterSortBy> sortByIsReadDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'isRead', Sort.desc);
+    });
+  }
+
+  QueryBuilder<Bookmark, Bookmark, QAfterSortBy> sortByIsTitleCustom() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'isTitleCustom', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Bookmark, Bookmark, QAfterSortBy> sortByIsTitleCustomDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'isTitleCustom', Sort.desc);
     });
   }
 
@@ -1910,6 +1972,18 @@ extension BookmarkQuerySortThenBy
     });
   }
 
+  QueryBuilder<Bookmark, Bookmark, QAfterSortBy> thenByIsImageCustom() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'isImageCustom', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Bookmark, Bookmark, QAfterSortBy> thenByIsImageCustomDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'isImageCustom', Sort.desc);
+    });
+  }
+
   QueryBuilder<Bookmark, Bookmark, QAfterSortBy> thenByIsPinned() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'isPinned', Sort.asc);
@@ -1931,6 +2005,18 @@ extension BookmarkQuerySortThenBy
   QueryBuilder<Bookmark, Bookmark, QAfterSortBy> thenByIsReadDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'isRead', Sort.desc);
+    });
+  }
+
+  QueryBuilder<Bookmark, Bookmark, QAfterSortBy> thenByIsTitleCustom() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'isTitleCustom', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Bookmark, Bookmark, QAfterSortBy> thenByIsTitleCustomDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'isTitleCustom', Sort.desc);
     });
   }
 
@@ -2005,6 +2091,12 @@ extension BookmarkQueryWhereDistinct
     });
   }
 
+  QueryBuilder<Bookmark, Bookmark, QDistinct> distinctByIsImageCustom() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'isImageCustom');
+    });
+  }
+
   QueryBuilder<Bookmark, Bookmark, QDistinct> distinctByIsPinned() {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(r'isPinned');
@@ -2014,6 +2106,12 @@ extension BookmarkQueryWhereDistinct
   QueryBuilder<Bookmark, Bookmark, QDistinct> distinctByIsRead() {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(r'isRead');
+    });
+  }
+
+  QueryBuilder<Bookmark, Bookmark, QDistinct> distinctByIsTitleCustom() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'isTitleCustom');
     });
   }
 
@@ -2078,6 +2176,12 @@ extension BookmarkQueryProperty
     });
   }
 
+  QueryBuilder<Bookmark, bool, QQueryOperations> isImageCustomProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'isImageCustom');
+    });
+  }
+
   QueryBuilder<Bookmark, bool, QQueryOperations> isPinnedProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'isPinned');
@@ -2087,6 +2191,12 @@ extension BookmarkQueryProperty
   QueryBuilder<Bookmark, bool, QQueryOperations> isReadProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'isRead');
+    });
+  }
+
+  QueryBuilder<Bookmark, bool, QQueryOperations> isTitleCustomProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'isTitleCustom');
     });
   }
 

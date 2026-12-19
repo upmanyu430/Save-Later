@@ -300,6 +300,21 @@ class BookmarkNotifier extends StateNotifier<AsyncValue<void>> {
     }
   }
 
+  static bool _isLocalImagePath(String? raw) {
+    if (raw == null) return false;
+    final trimmed = raw.trim();
+    if (trimmed.isEmpty) return false;
+    final lower = trimmed.toLowerCase();
+    if (lower.startsWith('http://') ||
+        lower.startsWith('https://') ||
+        trimmed.startsWith('//')) {
+      return false;
+    }
+    if (lower.startsWith('file://')) return true;
+    return trimmed.startsWith('/') ||
+        RegExp(r'^[a-zA-Z]:[\\/]').hasMatch(trimmed);
+  }
+
   Future<void> refreshMetadata(Bookmark bookmark) async {
     final cancelToken = _createCancelToken();
     ref.read(refreshingBookmarkIdsProvider.notifier).update((set) => {...set, bookmark.id});
@@ -343,21 +358,30 @@ class BookmarkNotifier extends StateNotifier<AsyncValue<void>> {
       if (!mounted || cancelToken.isCancelled) return;
 
       if (data != null) {
-        if (data.title != null && data.title!.isNotEmpty) {
+        if (!bookmark.isTitleCustom &&
+            data.title != null &&
+            data.title!.isNotEmpty) {
           bookmark.title = data.title!;
         }
         if (data.description != null && data.description!.isNotEmpty) {
           bookmark.description = data.description!;
         }
-        final resolvedImg = UrlHelper.resolveImageUrl(data.image, resolvedUrl);
-        if (resolvedImg != null && resolvedImg.isNotEmpty) {
-          bookmark.imageUrl = resolvedImg;
-        } else if (bookmark.imageUrl == null || bookmark.imageUrl!.trim().isEmpty) {
-          // Page has no og:image and nothing stored — keep a preview alive
-          // with an automatic page screenshot instead of leaving it empty.
-          bookmark.imageUrl = UrlHelper.fallbackPreviewUrl(resolvedUrl);
+        final hasProtectedImage =
+            bookmark.isImageCustom || _isLocalImagePath(bookmark.imageUrl);
+        if (!hasProtectedImage) {
+          final resolvedImg = UrlHelper.resolveImageUrl(data.image, resolvedUrl);
+          if (resolvedImg != null && resolvedImg.isNotEmpty) {
+            bookmark.imageUrl = resolvedImg;
+          } else if (bookmark.imageUrl == null ||
+              bookmark.imageUrl!.trim().isEmpty) {
+            // Page has no og:image and nothing stored — keep a preview alive
+            // with an automatic page screenshot instead of leaving it empty.
+            bookmark.imageUrl = UrlHelper.fallbackPreviewUrl(resolvedUrl);
+          }
         }
-      } else if (bookmark.imageUrl == null || bookmark.imageUrl!.trim().isEmpty) {
+      } else if (!bookmark.isImageCustom &&
+          !_isLocalImagePath(bookmark.imageUrl) &&
+          (bookmark.imageUrl == null || bookmark.imageUrl!.trim().isEmpty)) {
         // Fetch itself failed (bot challenge / network) and nothing is stored
         // yet — fall back to an automatic page screenshot. A previously
         // stored URL is kept as-is: the failure is probably transient.
@@ -497,7 +521,31 @@ class BookmarkNotifier extends StateNotifier<AsyncValue<void>> {
     }
   }
 
-  Future<void> updateImageUrl(Bookmark bookmark, String? imageUrl) async {
+  Future<void> updateTitle(Bookmark bookmark, String title) async {
+    final trimmed = title.trim();
+    if (trimmed.isEmpty) return;
+    final repo = ref.read(repositoryProvider);
+    if (bookmark.collection.isAttached && !bookmark.collection.isLoaded) {
+      try {
+        await bookmark.collection.load();
+      } catch (_) {}
+    }
+    bookmark.title = trimmed;
+    bookmark.isTitleCustom = true;
+    await repo.updateBookmark(bookmark);
+    ref.invalidate(bookmarksProvider);
+    ref.invalidate(unsortedBookmarksProvider);
+    if (bookmark.collection.value != null) {
+      ref.invalidate(
+          collectionBookmarksProvider(bookmark.collection.value!.id));
+    }
+  }
+
+  Future<void> updateImageUrl(
+    Bookmark bookmark,
+    String? imageUrl, {
+    bool isCustom = true,
+  }) async {
     final repo = ref.read(repositoryProvider);
     if (bookmark.collection.isAttached && !bookmark.collection.isLoaded) {
       try {
@@ -505,6 +553,7 @@ class BookmarkNotifier extends StateNotifier<AsyncValue<void>> {
       } catch (_) {}
     }
     bookmark.imageUrl = imageUrl;
+    bookmark.isImageCustom = isCustom;
     await repo.updateBookmark(bookmark);
     ref.invalidate(bookmarksProvider);
     ref.invalidate(unsortedBookmarksProvider);

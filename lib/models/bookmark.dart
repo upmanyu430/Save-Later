@@ -31,6 +31,10 @@ class Bookmark {
   @Index()
   bool isPinned = false;
 
+  bool isTitleCustom = false;
+
+  bool isImageCustom = false;
+
   // A link to the collection it belongs to
   final collection = IsarLink<BookmarkCollection>();
 }
