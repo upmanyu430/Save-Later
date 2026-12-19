@@ -16,13 +16,15 @@ import '../widgets/neo_pressable.dart';
 import '../widgets/move_to_collection_modal.dart';
 import '../widgets/app_modal_sheet.dart';
 import '../widgets/delete_confirmation_dialog.dart';
-import '../widgets/pin_icon.dart';
 import '../widgets/favicon_image.dart';
 import '../widgets/bookmark_image.dart';
 import '../../utils/url_launcher.dart';
 import '../../utils/tag_helper.dart';
 import 'package:save_later/config/app_constants.dart';
+import 'package:file_picker/file_picker.dart';
+import 'package:path_provider/path_provider.dart';
 import 'dart:async';
+import 'dart:io';
 
 
 class BookmarkDetailScreen extends ConsumerStatefulWidget {
@@ -54,6 +56,7 @@ class _BookmarkDetailScreenState extends ConsumerState<BookmarkDetailScreen> {
   bool _isDescriptionExpanded = false;
   bool _isLoading = false;
   bool _notFound = false;
+  bool _isPickingImage = false;
 
   @override
   void initState() {
@@ -193,6 +196,70 @@ class _BookmarkDetailScreenState extends ConsumerState<BookmarkDetailScreen> {
     bookmark.notes = val;
     await ref.read(bookmarkNotifierProvider.notifier).updateNotes(bookmark, val);
     _lastSavedNotes = val;
+  }
+
+  Future<void> _pickBackgroundImage() async {
+    if (_isPickingImage || _loadedBookmark == null) return;
+    _isPickingImage = true;
+    try {
+      final result = await FilePicker.platform.pickFiles(
+        type: FileType.image,
+      );
+      if (result == null || result.files.isEmpty) return;
+
+      final picked = result.files.single;
+      final sourcePath = picked.path;
+      final pickedBytes = picked.bytes;
+      if ((sourcePath == null || sourcePath.isEmpty) && pickedBytes == null) {
+        return;
+      }
+
+      final appDir = await getApplicationDocumentsDirectory();
+      final imagesDir = Directory(
+        '${appDir.path}${Platform.pathSeparator}bookmark_images',
+      );
+      if (!await imagesDir.exists()) {
+        await imagesDir.create(recursive: true);
+      }
+
+      final rawExt = picked.extension?.trim();
+      final ext = (rawExt != null && rawExt.isNotEmpty) ? '.$rawExt' : '.jpg';
+      final fileName =
+          'bookmark_${bookmark.id}_${DateTime.now().millisecondsSinceEpoch}$ext';
+      final targetFile = File(
+        '${imagesDir.path}${Platform.pathSeparator}$fileName',
+      );
+
+      if (sourcePath != null && sourcePath.isNotEmpty) {
+        await File(sourcePath).copy(targetFile.path);
+      } else {
+        await targetFile.writeAsBytes(pickedBytes!, flush: true);
+      }
+
+      final previousImageUrl = bookmark.imageUrl;
+      await ref
+          .read(bookmarkNotifierProvider.notifier)
+          .updateImageUrl(bookmark, targetFile.path);
+
+      if (previousImageUrl != null &&
+          previousImageUrl.startsWith(imagesDir.path) &&
+          previousImageUrl != targetFile.path) {
+        try {
+          final oldFile = File(previousImageUrl);
+          if (await oldFile.exists()) {
+            await oldFile.delete();
+          }
+        } catch (_) {}
+      }
+
+      if (mounted) {
+        setState(() {});
+      }
+    } catch (error) {
+      debugPrint('Unable to pick background image: $error');
+    } finally {
+      _isPickingImage = false;
+    }
   }
 
   void _showAddTagModal() {
@@ -411,6 +478,10 @@ class _BookmarkDetailScreenState extends ConsumerState<BookmarkDetailScreen> {
                   BookmarkImage(
                     imageUrl: bookmark.imageUrl,
                     url: bookmark.url,
+                    cacheWidth: (MediaQuery.sizeOf(context).width *
+                            MediaQuery.devicePixelRatioOf(context))
+                        .round()
+                        .clamp(320, 1440),
                     fallback: Container(
                       color: colors.surfaceSubtle,
                       child: Center(
@@ -955,20 +1026,15 @@ class _BookmarkDetailScreenState extends ConsumerState<BookmarkDetailScreen> {
                         width: 44,
                         height: 44,
                         child: NeoButton(
-                          onPressed: () async {
-                            await ref.read(bookmarkNotifierProvider.notifier).togglePin(bookmark);
-                            if (mounted) {
-                              setState(() {});
-                            }
-                          },
+                          onPressed: _pickBackgroundImage,
                           padding: EdgeInsets.zero,
-                          color: bookmark.isPinned ? const Color(0xFFFFD166) : colors.card,
+                          color: colors.card,
                           borderRadius: AppDimensions.radiusMd,
                           borderWidth: AppDimensions.borderWidthMd,
-                          child: PinIcon(
-                            isPinned: bookmark.isPinned,
+                          child: Icon(
+                            Icons.photo_library_outlined,
                             size: AppDimensions.iconSizeMd,
-                            color: bookmark.isPinned ? colors.onAccent : colors.textPrimary,
+                            color: colors.textPrimary,
                           ),
                         ),
                       ),

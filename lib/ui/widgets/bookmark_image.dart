@@ -172,6 +172,34 @@ class _BookmarkImageState extends State<BookmarkImage>
   bool get _hasStoredImage =>
       widget.imageUrl != null && widget.imageUrl!.trim().isNotEmpty;
 
+  static String? _localFilePath(String? raw) {
+    if (raw == null) return null;
+    final trimmed = raw.trim();
+    if (trimmed.isEmpty) return null;
+    final lower = trimmed.toLowerCase();
+    if (lower.startsWith('http://') ||
+        lower.startsWith('https://') ||
+        trimmed.startsWith('//')) {
+      return null;
+    }
+    if (lower.startsWith('file://')) {
+      final uri = Uri.tryParse(trimmed);
+      if (uri != null && uri.scheme == 'file') {
+        try {
+          return uri.toFilePath();
+        } catch (_) {
+          return trimmed.substring(7);
+        }
+      }
+      return trimmed.substring(7);
+    }
+    if (trimmed.startsWith('/') ||
+        RegExp(r'^[a-zA-Z]:[\\/]').hasMatch(trimmed)) {
+      return trimmed;
+    }
+    return null;
+  }
+
   void _scheduleTimeout() {
     _timeoutTimer?.cancel();
     if (_stage >= _dead || _resolvedFile != null) return;
@@ -212,6 +240,20 @@ class _BookmarkImageState extends State<BookmarkImage>
 
   void _resolveCurrentStageFile() {
     if (_stage >= _dead) return;
+    if (_stage == _storedImage) {
+      final localPath = _localFilePath(widget.imageUrl);
+      if (localPath != null) {
+        final file = File(localPath);
+        if (file.existsSync()) {
+          _resolvedFile = file;
+          _resolvingUrl = localPath;
+          _timeoutTimer?.cancel();
+        } else {
+          _advanceStage();
+        }
+        return;
+      }
+    }
     final url = _networkUrl();
     if (url.trim().isEmpty) return;
 
@@ -245,7 +287,8 @@ class _BookmarkImageState extends State<BookmarkImage>
   String _networkUrl() {
     switch (_stage) {
       case _storedImage:
-        return UrlHelper.resolveImageUrl(widget.imageUrl, widget.url) ??
+        return _localFilePath(widget.imageUrl) ??
+            UrlHelper.resolveImageUrl(widget.imageUrl, widget.url) ??
             widget.imageUrl!;
       case _screenshot:
         return UrlHelper.fallbackPreviewUrl(widget.url);
@@ -265,7 +308,10 @@ class _BookmarkImageState extends State<BookmarkImage>
       return widget.fallback;
     }
 
-    final fileToRender = _resolvedFile ?? _cache.getCachedFileSync(url);
+    final localPath =
+        _stage == _storedImage ? _localFilePath(widget.imageUrl) : null;
+    final fileToRender = _resolvedFile ??
+        (localPath != null ? File(localPath) : _cache.getCachedFileSync(url));
 
     Widget buildImageFrame(
       BuildContext context,
@@ -319,7 +365,9 @@ class _BookmarkImageState extends State<BookmarkImage>
           filterQuality: FilterQuality.medium,
           frameBuilder: buildImageFrame,
           errorBuilder: (_, __, ___) {
-            _cache.evictKeyForUrl(url);
+            if (localPath == null) {
+              _cache.evictKeyForUrl(url);
+            }
             _advanceStage();
             return const SizedBox.expand();
           },

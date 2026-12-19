@@ -9,7 +9,6 @@ import 'package:save_later/models/collection.dart';
 import 'package:save_later/repositories/isar_repository.dart';
 import 'package:save_later/providers/providers.dart';
 import 'package:save_later/ui/screens/bookmark_detail_screen.dart';
-import 'package:save_later/ui/widgets/pin_icon.dart';
 
 class PinTestIsarRepository implements IsarRepository {
   @override
@@ -139,7 +138,34 @@ void main() {
       expect(colUpdates, greaterThan(initialColUpdates));
     });
 
-    testWidgets('BookmarkDetailScreen pin button toggles pin via BookmarkNotifier', (WidgetTester tester) async {
+    test('BookmarkNotifier.updateImageUrl updates imageUrl and persists it', () async {
+      final repo = PinTestIsarRepository();
+      final bookmark = Bookmark()
+        ..id = 1
+        ..url = 'https://flutter.dev'
+        ..title = 'Flutter'
+        ..imageUrl = 'https://flutter.dev/old.png';
+
+      final container = ProviderContainer(
+        overrides: [
+          repositoryProvider.overrideWithValue(repo),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      await container
+          .read(bookmarkNotifierProvider.notifier)
+          .updateImageUrl(bookmark, '/data/user/0/app/bookmark_images/custom.png');
+
+      expect(bookmark.imageUrl, '/data/user/0/app/bookmark_images/custom.png');
+      expect(
+        repo.lastUpdatedBookmark?.imageUrl,
+        '/data/user/0/app/bookmark_images/custom.png',
+      );
+      expect(repo.updateCallCount, 1);
+    });
+
+    testWidgets('BookmarkDetailScreen shows gallery button instead of pin button', (WidgetTester tester) async {
       final repo = PinTestIsarRepository();
       final bookmark = Bookmark()
         ..id = 1
@@ -167,17 +193,9 @@ void main() {
 
       await tester.pumpAndSettle();
 
-      final pinIconFinder = find.byType(PinIcon);
-      expect(pinIconFinder, findsOneWidget);
-      expect(tester.widget<PinIcon>(pinIconFinder).isPinned, isFalse);
-
-      // Tap the pin button
-      await tester.tap(pinIconFinder);
-      await tester.pumpAndSettle();
-
-      expect(bookmark.isPinned, isTrue);
-      expect(repo.lastUpdatedBookmark?.isPinned, isTrue);
-      expect(tester.widget<PinIcon>(pinIconFinder).isPinned, isTrue);
+      expect(find.byIcon(Icons.photo_library_outlined), findsOneWidget);
+      expect(find.byIcon(Icons.push_pin), findsNothing);
+      expect(find.byIcon(Icons.push_pin_outlined), findsNothing);
     });
   });
 }

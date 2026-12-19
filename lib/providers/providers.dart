@@ -497,6 +497,23 @@ class BookmarkNotifier extends StateNotifier<AsyncValue<void>> {
     }
   }
 
+  Future<void> updateImageUrl(Bookmark bookmark, String? imageUrl) async {
+    final repo = ref.read(repositoryProvider);
+    if (bookmark.collection.isAttached && !bookmark.collection.isLoaded) {
+      try {
+        await bookmark.collection.load();
+      } catch (_) {}
+    }
+    bookmark.imageUrl = imageUrl;
+    await repo.updateBookmark(bookmark);
+    ref.invalidate(bookmarksProvider);
+    ref.invalidate(unsortedBookmarksProvider);
+    if (bookmark.collection.value != null) {
+      ref.invalidate(
+          collectionBookmarksProvider(bookmark.collection.value!.id));
+    }
+  }
+
   Future<void> deleteBookmark(Bookmark bookmark, {int? collectionId}) async {
     await deleteBookmarks([bookmark], collectionId: collectionId);
   }
