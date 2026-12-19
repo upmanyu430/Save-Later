@@ -62,7 +62,6 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           home: AppLaunchOverlay(
-            hapticFeedback: false,
             onFirstFrame: () => firstFrameCalls++,
             child: _MountProbe(
               onInit: () => initCount++,
@@ -114,7 +113,7 @@ void main() {
     },
   );
 
-  testWidgets('AppLaunchOverlay fires a single light haptic on Stage 2 pop when enabled', (tester) async {
+  testWidgets('AppLaunchOverlay does not trigger haptic feedback during launch', (tester) async {
     final haptics = <String>[];
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(SystemChannels.platform, (call) async {
@@ -127,43 +126,6 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: AppLaunchOverlay(
-          hapticFeedback: true,
-          onFirstFrame: () {},
-          child: const Scaffold(body: Text('Child')),
-        ),
-      ),
-    );
-
-    // First ticker frame starts animation at t = 0ms.
-    await tester.pump();
-
-    // Stage 1 (0-130ms): no haptic yet.
-    await tester.pump(const Duration(milliseconds: 80));
-    expect(haptics, isEmpty);
-
-    // Cross into Stage 2 (>= 130ms): fires exactly one lightImpact.
-    await tester.pump(const Duration(milliseconds: 100));
-    expect(haptics, ['HapticFeedbackType.lightImpact']);
-
-    // Finish entire animation: still only one haptic.
-    await tester.pumpAndSettle();
-    expect(haptics.length, 1);
-  });
-
-  testWidgets('AppLaunchOverlay skips haptic when hapticFeedback is false', (tester) async {
-    final haptics = <String>[];
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(SystemChannels.platform, (call) async {
-      if (call.method == 'HapticFeedback.vibrate') {
-        haptics.add(call.arguments.toString());
-      }
-      return null;
-    });
-
-    await tester.pumpWidget(
-      MaterialApp(
-        home: AppLaunchOverlay(
-          hapticFeedback: false,
           onFirstFrame: () {},
           child: const Scaffold(body: Text('Child')),
         ),
@@ -182,7 +144,6 @@ void main() {
         data: const MediaQueryData(disableAnimations: true),
         child: MaterialApp(
           home: AppLaunchOverlay(
-            hapticFeedback: true,
             onFirstFrame: () => firstFrameCalls++,
             child: const Scaffold(body: Text('Child')),
           ),
@@ -206,7 +167,6 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: AppLaunchOverlay(
-          hapticFeedback: true,
           skipAnimation: true,
           onFirstFrame: () => firstFrameCalls++,
           child: const Scaffold(body: Text('Share Target Child')),
@@ -231,7 +191,6 @@ void main() {
         darkTheme: AppTheme.darkTheme,
         themeMode: ThemeMode.light,
         home: AppLaunchOverlay(
-          hapticFeedback: false,
           onFirstFrame: () {},
           child: const Scaffold(body: Text('Child')),
         ),
@@ -270,7 +229,6 @@ void main() {
         darkTheme: AppTheme.darkTheme,
         themeMode: ThemeMode.dark,
         home: AppLaunchOverlay(
-          hapticFeedback: false,
           onFirstFrame: () {},
           child: const Scaffold(body: Text('Child')),
         ),

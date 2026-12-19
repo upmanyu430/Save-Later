@@ -5,7 +5,6 @@ import 'package:flutter_native_splash/flutter_native_splash.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../theme/app_theme.dart';
-import '../../utils/app_haptics.dart';
 
 /// Coordinates cold-launch animation timing across the app so grid items can
 /// synchronize their entrance stagger with the launch curtain lift.
@@ -60,7 +59,6 @@ class LaunchTransitionCoordinator {
 /// initial route inside [MaterialApp.router]'s `builder`.
 class AppLaunchOverlay extends StatefulWidget {
   final Widget child;
-  final bool hapticFeedback;
   final bool skipAnimation;
   final VoidCallback? onFirstFrame;
 
@@ -72,7 +70,6 @@ class AppLaunchOverlay extends StatefulWidget {
   const AppLaunchOverlay({
     super.key,
     required this.child,
-    this.hapticFeedback = true,
     this.skipAnimation = false,
     this.onFirstFrame,
   });
@@ -105,7 +102,6 @@ class _AppLaunchOverlayState extends State<AppLaunchOverlay>
 
   bool _isOverlayMounted = true;
   bool _hasEvaluatedDependencies = false;
-  bool _hasFiredPopHaptic = false;
   bool _hasNotifiedFirstFrame = false;
 
   @override
@@ -181,14 +177,6 @@ class _AppLaunchOverlayState extends State<AppLaunchOverlay>
     final controller = _controller;
     if (controller == null) return;
     final t = controller.value;
-
-    // Stage 2 pop frame: fire a single light impact haptic if enabled.
-    if (t >= _dipEnd && !_hasFiredPopHaptic) {
-      _hasFiredPopHaptic = true;
-      if (widget.hapticFeedback && AppHaptics.isEnabled) {
-        AppHaptics.lightImpact();
-      }
-    }
 
     // Stage 3: scale live screen underneath from 0.96 -> 1.0.
     if (t >= _curtainStart) {

@@ -339,9 +339,9 @@ class _SaveLaterAppState extends ConsumerState<SaveLaterApp>
       });
     });
 
-    final (themeMode, locale, darkMode, hapticFeedback) = ref.watch(
+    final (themeMode, locale, darkMode) = ref.watch(
       appSettingsProvider.select(
-        (s) => (s.themeMode, s.locale, s.darkMode, s.hapticFeedback),
+        (s) => (s.themeMode, s.locale, s.darkMode),
       ),
     );
     final overlayStyle =
@@ -363,7 +363,6 @@ class _SaveLaterAppState extends ConsumerState<SaveLaterApp>
             child: ColoredBox(
               color: context.appColors.background,
               child: AppLaunchOverlay(
-                hapticFeedback: hapticFeedback,
                 skipAnimation: widget.skipLaunchAnimation,
                 child: child ?? const SizedBox.shrink(),
               ),
