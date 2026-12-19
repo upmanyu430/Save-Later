@@ -347,6 +347,53 @@ class UrlHelper {
     }
   }
 
+  /// Returns true when [host] belongs to Instagram.
+  static bool isInstagramHost(String host) {
+    final normalized = host.trim().toLowerCase();
+    return normalized == 'instagram.com' ||
+        normalized.endsWith('.instagram.com');
+  }
+
+  /// Cleans Instagram's `og:title` (e.g. `Author on Instagram: "Caption #tag"`)
+  /// into a readable headline describing the post itself.
+  static String? cleanInstagramTitle(String? rawTitle) {
+    if (rawTitle == null) return null;
+    var text = rawTitle.trim();
+    if (text.isEmpty || text.toLowerCase() == 'instagram') return null;
+
+    // Unwrap `<Author> on Instagram: "<caption>"` (straight or curly quotes).
+    final onIgMatch = RegExp(
+      r'^.+?\s+on\s+Instagram:\s*["“]([\s\S]*?)["”]\.?\s*$',
+      caseSensitive: false,
+    ).firstMatch(text);
+    if (onIgMatch != null) {
+      text = onIgMatch.group(1)?.trim() ?? text;
+    } else {
+      // Unwrap unquoted `<Author> on Instagram: <caption>`.
+      final unquotedMatch = RegExp(
+        r'^.+?\s+on\s+Instagram:\s*(.+)$',
+        caseSensitive: false,
+        dotAll: true,
+      ).firstMatch(text);
+      if (unquotedMatch != null) {
+        text = unquotedMatch.group(1)?.trim() ?? text;
+      }
+    }
+
+    // Collapse internal newlines/runs of whitespace into single spaces.
+    text = text.replaceAll(RegExp(r'\s+'), ' ').trim();
+
+    // Strip a trailing block of hashtags when meaningful caption text precedes it.
+    final withoutTrailingTags =
+        text.replaceFirst(RegExp(r'(?:\s*#[\w.]+)+\s*$'), '').trim();
+    if (withoutTrailingTags.isNotEmpty) {
+      text = withoutTrailingTags;
+    }
+
+    if (text.isEmpty || text.toLowerCase() == 'instagram') return null;
+    return text;
+  }
+
   /// Fetches webpage metadata (title, description, image) using realistic browser headers
   /// to avoid 403 Forbidden responses from protected websites (e.g., Microsoft Store, Cloudflare, etc.).
   static Future<Metadata?> fetchMetadata(
@@ -364,9 +411,11 @@ class UrlHelper {
         : 'https://$cleanUrl');
     if (targetUri == null) return null;
 
-    const headers = {
-      'User-Agent':
-          'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36',
+    final isInstagram = isInstagramHost(targetUri.host);
+    final headers = {
+      'User-Agent': isInstagram
+          ? 'facebookexternalhit/1.1'
+          : 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36',
       'Accept':
           'text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,image/apng,*/*;q=0.8',
       'Accept-Language': 'en-US,en;q=0.9',
@@ -397,11 +446,30 @@ class UrlHelper {
           }
         }
 
-        // Check title fallback if empty or just domain
-        if (data.title == null || data.title!.trim().isEmpty) {
+        // Check title fallback if empty or just generic "Instagram"
+        final isGenericInstagram = isInstagram &&
+            (data.title == null ||
+                data.title!.trim().isEmpty ||
+                data.title!.trim().toLowerCase() == 'instagram');
+        if (data.title == null ||
+            data.title!.trim().isEmpty ||
+            isGenericInstagram) {
           final ogTitle = document.querySelector('meta[property="og:title"]')?.attributes['content'];
           final twitterTitle = document.querySelector('meta[name="twitter:title"]')?.attributes['content'];
           data.title = ogTitle ?? twitterTitle ?? document.querySelector('title')?.text.trim();
+        }
+        if (isInstagram) {
+          final cleaned = cleanInstagramTitle(data.title);
+          if (cleaned != null) {
+            data.title = cleaned;
+          } else {
+            // Fall back to caption text inside og:description if og:title was generic.
+            final ogDesc = document.querySelector('meta[property="og:description"]')?.attributes['content'];
+            final descCaption = cleanInstagramTitle(ogDesc);
+            if (descCaption != null) {
+              data.title = descCaption;
+            }
+          }
         }
 
         // Check description fallback
