@@ -3,7 +3,16 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:save_later/ui/widgets/animated_settings_icon.dart';
 
 void main() {
-  testWidgets('AnimatedSettingsIcon plays pop scale animation when triggerCount increments', (tester) async {
+  double readIconScale(WidgetTester tester) {
+    // Transform order inside AnimatedSettingsIcon: tileScale -> iconRotation -> iconScale.
+    final transforms = find.descendant(
+      of: find.byType(AnimatedSettingsIcon),
+      matching: find.byType(Transform),
+    );
+    return tester.widget<Transform>(transforms.at(2)).transform.storage[0];
+  }
+
+  testWidgets('AnimatedSettingsIcon plays smooth damped-spring animation on trigger', (tester) async {
     await tester.pumpWidget(
       const MaterialApp(
         home: Scaffold(
@@ -15,16 +24,7 @@ void main() {
       ),
     );
 
-    Transform getScaleTransform() => tester.widget<Transform>(
-          find
-              .descendant(
-                of: find.byType(AnimatedSettingsIcon),
-                matching: find.byType(Transform),
-              )
-              .at(1),
-        );
-
-    expect(getScaleTransform().transform.storage[0], closeTo(1.0, 0.001));
+    expect(readIconScale(tester), closeTo(1.0, 0.001));
 
     await tester.pumpWidget(
       const MaterialApp(
@@ -37,14 +37,42 @@ void main() {
       ),
     );
 
-    // Mid-animation: scale should deviate from 1.0 (dip or overshoot).
+    // Compression phase (~75 ms into 420 ms animation).
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 50));
-    expect(getScaleTransform().transform.storage[0], isNot(closeTo(1.0, 0.01)));
+    await tester.pump(const Duration(milliseconds: 75));
+    final compressed = readIconScale(tester);
+    expect(compressed, lessThan(0.95));
+    expect(compressed, greaterThan(0.84));
 
-    // After settling: back to exact rest scale with no lingering frames.
+    // Overshoot phase (~260 ms into 420 ms animation).
+    await tester.pump(const Duration(milliseconds: 185));
+    final overshoot = readIconScale(tester);
+    expect(overshoot, greaterThan(1.01));
+    expect(overshoot, lessThan(1.10));
+
+    // Clean settle with no lingering frames.
     await tester.pumpAndSettle();
-    expect(getScaleTransform().transform.storage[0], closeTo(1.0, 0.001));
+    expect(readIconScale(tester), closeTo(1.0, 0.001));
+    expect(tester.binding.hasScheduledFrame, isFalse);
+  });
+
+  testWidgets('AnimatedSettingsIcon handles rapid re-triggers cleanly', (tester) async {
+    for (var i = 0; i < 4; i++) {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: AnimatedSettingsIcon(
+              icon: Icons.language,
+              triggerCount: i,
+            ),
+          ),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 60));
+    }
+
+    await tester.pumpAndSettle();
+    expect(readIconScale(tester), closeTo(1.0, 0.001));
     expect(tester.binding.hasScheduledFrame, isFalse);
   });
 
