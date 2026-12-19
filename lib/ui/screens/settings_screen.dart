@@ -11,6 +11,7 @@ import '../../providers/providers.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/app_haptics.dart';
 import '../../utils/url_launcher.dart';
+import '../widgets/animated_settings_icon.dart';
 import '../widgets/app_update_modal.dart';
 import '../widgets/backup_restore_modal.dart';
 import '../widgets/coming_soon_modal.dart';
@@ -32,8 +33,16 @@ class SettingsScreen extends ConsumerStatefulWidget {
 class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   final GlobalKey _darkModeIconKey = GlobalKey();
   final GlobalKey _darkModeSwitchKey = GlobalKey();
+  final Map<String, int> _iconTriggers = <String, int>{};
   String _appVersion = '1.0.0';
   String _buildNumber = '1';
+
+  void _pulseIcon(String id) {
+    if (!mounted) return;
+    setState(() {
+      _iconTriggers[id] = (_iconTriggers[id] ?? 0) + 1;
+    });
+  }
 
   @override
   void initState() {
@@ -60,6 +69,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   }
 
   void _toggleDarkMode(bool nextValue) {
+    _pulseIcon('darkMode');
     Offset? origin;
     final iconBox =
         _darkModeIconKey.currentContext?.findRenderObject() as RenderBox?;
@@ -273,32 +283,15 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   Widget _buildIconContainer(
     BuildContext context,
     IconData icon, {
+    required String id,
     Color? bgColor,
     Color? iconColor,
   }) {
-    final colors = context.appColors;
-    return Container(
-      width: 40,
-      height: 40,
-      decoration: BoxDecoration(
-        color: bgColor ?? colors.surfaceSubtle,
-        borderRadius: BorderRadius.circular(10),
-      ),
-      child: AnimatedSwitcher(
-        duration: AppDurations.animationMedium,
-        switchInCurve: const Cubic(0.23, 1.0, 0.32, 1.0),
-        switchOutCurve: const Cubic(0.23, 1.0, 0.32, 1.0),
-        transitionBuilder: (child, animation) => FadeTransition(
-          opacity: animation,
-          child: ScaleTransition(scale: animation, child: child),
-        ),
-        child: Icon(
-          icon,
-          key: ValueKey<IconData>(icon),
-          color: iconColor ?? colors.textPrimary,
-          size: AppDimensions.iconSizeMd,
-        ),
-      ),
+    return AnimatedSettingsIcon(
+      icon: icon,
+      triggerCount: _iconTriggers[id] ?? 0,
+      bgColor: bgColor,
+      iconColor: iconColor,
     );
   }
 
@@ -383,11 +376,21 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                             context: context,
                             title: l10n.hapticFeedback,
                             subtitle: l10n.hapticFeedbackSubtitle,
-                            icon: _buildIconContainer(context, Icons.bolt),
-                            onTap: () => notifier.setHapticFeedback(!enabled),
+                            icon: _buildIconContainer(
+                              context,
+                              Icons.bolt,
+                              id: 'hapticFeedback',
+                            ),
+                            onTap: () {
+                              _pulseIcon('hapticFeedback');
+                              notifier.setHapticFeedback(!enabled);
+                            },
                             trailing: NeoSwitch(
                               value: enabled,
-                              onChanged: notifier.setHapticFeedback,
+                              onChanged: (value) {
+                                _pulseIcon('hapticFeedback');
+                                notifier.setHapticFeedback(value);
+                              },
                               semanticLabel: l10n.hapticFeedback,
                             ),
                           );
@@ -409,6 +412,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                                 enabled
                                     ? Icons.nightlight_outlined
                                     : Icons.wb_sunny_outlined,
+                                id: 'darkMode',
                               ),
                             ),
                             onTap: () => _toggleDarkMode(!enabled),
@@ -430,8 +434,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                             context: context,
                             title: l10n.language,
                             subtitle: languageDisplayName(languageCode),
-                            icon: _buildIconContainer(context, Icons.language),
+                            icon: _buildIconContainer(
+                              context,
+                              Icons.language,
+                              id: 'language',
+                            ),
                             onTap: () {
+                              _pulseIcon('language');
                               _triggerHapticIfEnabled();
                               LanguagePickerModal.show(context);
                             },
@@ -462,8 +471,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                             icon: _buildIconContainer(
                               context,
                               Icons.home_outlined,
+                              id: 'homeHeadline',
                             ),
                             onTap: () {
+                              _pulseIcon('homeHeadline');
                               _triggerHapticIfEnabled();
                               HomeHeadlineModal.show(
                                 context,
@@ -492,12 +503,18 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                             icon: _buildIconContainer(
                               context,
                               Icons.notifications_none,
+                              id: 'newSaveReminders',
                             ),
-                            onTap: () =>
-                                notifier.setNewSaveReminders(!enabled),
+                            onTap: () {
+                              _pulseIcon('newSaveReminders');
+                              notifier.setNewSaveReminders(!enabled);
+                            },
                             trailing: NeoSwitch(
                               value: enabled,
-                              onChanged: notifier.setNewSaveReminders,
+                              onChanged: (value) {
+                                _pulseIcon('newSaveReminders');
+                                notifier.setNewSaveReminders(value);
+                              },
                               semanticLabel: l10n.newSaveReminders,
                             ),
                           );
@@ -514,8 +531,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         context: context,
                         title: l10n.cloudSync,
                         subtitle: l10n.cloudSyncSubtitle,
-                        icon: _buildIconContainer(context, Icons.cloud_outlined),
+                        icon: _buildIconContainer(
+                          context,
+                          Icons.cloud_outlined,
+                          id: 'cloudSync',
+                        ),
                         onTap: () {
+                          _pulseIcon('cloudSync');
                           _triggerHapticIfEnabled();
                           ComingSoonModal.show(
                             context,
@@ -537,8 +559,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         icon: _buildIconContainer(
                           context,
                           Icons.inventory_2_outlined,
+                          id: 'backupAndRestore',
                         ),
                         onTap: () {
+                          _pulseIcon('backupAndRestore');
                           _triggerHapticIfEnabled();
                           BackupRestoreModal.show(context);
                         },
@@ -558,8 +582,15 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         context: context,
                         title: l10n.howTo,
                         subtitle: l10n.howToSubtitle(AppConfig.appName),
-                        icon: _buildIconContainer(context, Icons.book_outlined),
-                        onTap: () => _openUrl(AppConfig.howToUrl),
+                        icon: _buildIconContainer(
+                          context,
+                          Icons.book_outlined,
+                          id: 'howTo',
+                        ),
+                        onTap: () {
+                          _pulseIcon('howTo');
+                          _openUrl(AppConfig.howToUrl);
+                        },
                         trailing: Icon(
                           Icons.chevron_right,
                           color: colors.textSecondary,
@@ -572,8 +603,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         icon: _buildIconContainer(
                           context,
                           Icons.chat_bubble_outline,
+                          id: 'sendFeedback',
                         ),
-                        onTap: _sendFeedback,
+                        onTap: () {
+                          _pulseIcon('sendFeedback');
+                          _sendFeedback();
+                        },
                         trailing: Icon(
                           Icons.open_in_new,
                           color: colors.textSecondary,
@@ -584,8 +619,15 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         context: context,
                         title: l10n.privacyPolicy,
                         subtitle: null,
-                        icon: _buildIconContainer(context, Icons.lock_outline),
-                        onTap: () => _openUrl(AppConfig.privacyPolicyUrl),
+                        icon: _buildIconContainer(
+                          context,
+                          Icons.lock_outline,
+                          id: 'privacyPolicy',
+                        ),
+                        onTap: () {
+                          _pulseIcon('privacyPolicy');
+                          _openUrl(AppConfig.privacyPolicyUrl);
+                        },
                         trailing: Icon(
                           Icons.open_in_new,
                           color: colors.textSecondary,
@@ -599,8 +641,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         icon: _buildIconContainer(
                           context,
                           Icons.description_outlined,
+                          id: 'termsOfService',
                         ),
-                        onTap: () => _openUrl(AppConfig.termsOfServiceUrl),
+                        onTap: () {
+                          _pulseIcon('termsOfService');
+                          _openUrl(AppConfig.termsOfServiceUrl);
+                        },
                         trailing: Icon(
                           Icons.open_in_new,
                           color: colors.textSecondary,
@@ -622,10 +668,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         icon: _buildIconContainer(
                           context,
                           Icons.delete_outline,
+                          id: 'deleteAllData',
                           bgColor: colors.dangerSurface,
                           iconColor: colors.danger,
                         ),
-                        onTap: () => _deleteData(context),
+                        onTap: () {
+                          _pulseIcon('deleteAllData');
+                          _deleteData(context);
+                        },
                         trailing: const SizedBox.shrink(),
                       ),
                     ],
@@ -642,8 +692,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         icon: _buildIconContainer(
                           context,
                           Icons.system_update_alt_rounded,
+                          id: 'checkForUpdates',
                         ),
                         onTap: () {
+                          _pulseIcon('checkForUpdates');
                           _triggerHapticIfEnabled();
                           AppUpdateModal.show(
                             context,
