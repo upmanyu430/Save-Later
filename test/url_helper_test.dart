@@ -120,14 +120,14 @@ Hope you like it!
     test('wraps the page url into the thum.io screenshot endpoint', () {
       expect(
         UrlHelper.fallbackPreviewUrl('https://www.imdb.com/title/tt0111161/'),
-        'https://image.thum.io/get/width/1200/crop/900/https://www.imdb.com/title/tt0111161/',
+        'https://image.thum.io/get/width/1200/crop/900/noanimate/https://www.imdb.com/title/tt0111161/',
       );
     });
 
     test('supports a custom width', () {
       expect(
         UrlHelper.fallbackPreviewUrl('https://example.com/page?id=1', width: 800),
-        'https://image.thum.io/get/width/800/crop/900/https://example.com/page?id=1',
+        'https://image.thum.io/get/width/800/crop/900/noanimate/https://example.com/page?id=1',
       );
     });
 

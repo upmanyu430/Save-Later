@@ -176,6 +176,13 @@ class ThumbnailCacheService {
         return null;
       }
 
+      // thum.io returns an animated GIF gray spinner placeholder while a
+      // screenshot is still rendering. Never cache or display it.
+      if (uri.host.toLowerCase().contains('thum.io') &&
+          (contentType.contains('gif') || _isGifBytes(response.bodyBytes))) {
+        return null;
+      }
+
       final dir = _cacheDir;
       if (dir == null) return null;
 
@@ -201,6 +208,17 @@ class ThumbnailCacheService {
     } catch (_) {
       return null;
     }
+  }
+
+  static bool _isGifBytes(List<int> bytes) {
+    if (bytes.length < 6) return false;
+    // 'GIF87a' or 'GIF89a'
+    return bytes[0] == 0x47 &&
+        bytes[1] == 0x49 &&
+        bytes[2] == 0x46 &&
+        bytes[3] == 0x38 &&
+        (bytes[4] == 0x37 || bytes[4] == 0x39) &&
+        bytes[5] == 0x61;
   }
 
   Future<void> _evictIfNeeded() async {

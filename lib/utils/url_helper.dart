@@ -234,7 +234,7 @@ class UrlHelper {
   static String fallbackPreviewUrl(String url, {int width = 1200}) {
     final trimmed = url.trim();
     if (trimmed.isEmpty) return trimmed;
-    return 'https://image.thum.io/get/width/$width/crop/900/$trimmed';
+    return 'https://image.thum.io/get/width/$width/crop/900/noanimate/$trimmed';
   }
 
   /// Runs [future] with a cancellable timeout so disposing callers can abort
