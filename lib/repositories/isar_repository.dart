@@ -5,22 +5,41 @@ import '../models/bookmark.dart';
 import '../models/collection.dart';
 
 class IsarRepository {
+  static Future<Isar>? _openingDb;
   late Future<Isar> db;
 
   IsarRepository() {
     db = openDB();
   }
 
-  Future<Isar> openDB() async {
-    if (Isar.instanceNames.isEmpty) {
+  Future<Isar> openDB() {
+    final existing = Isar.getInstance();
+    if (existing != null && existing.isOpen) {
+      return Future.value(existing);
+    }
+    final inFlight = _openingDb;
+    if (inFlight != null) {
+      return inFlight;
+    }
+    final future = () async {
       final dir = await getApplicationDocumentsDirectory();
+      final instance = Isar.getInstance();
+      if (instance != null && instance.isOpen) {
+        return instance;
+      }
       return await Isar.open(
         [BookmarkSchema, BookmarkCollectionSchema],
         directory: dir.path,
         inspector: kDebugMode,
       );
-    }
-    return Future.value(Isar.getInstance());
+    }();
+    _openingDb = future;
+    future.whenComplete(() {
+      if (identical(_openingDb, future)) {
+        _openingDb = null;
+      }
+    });
+    return future;
   }
 
   // --- Collection Methods ---
@@ -113,7 +132,10 @@ class IsarRepository {
 
   Future<List<Bookmark>> getBookmarks() async {
     final isar = await db;
-    final list = await isar.bookmarks.where().sortByCreatedAtDesc().findAll();
+    final list = await isar.bookmarks
+        .where(sort: Sort.desc)
+        .anyCreatedAt()
+        .findAll();
     await _loadCollections(list);
     return list;
   }
@@ -148,8 +170,14 @@ class IsarRepository {
 
   Future<void> updateBookmark(Bookmark bookmark) async {
     final isar = await db;
+    if (bookmark.collection.isAttached && !bookmark.collection.isLoaded) {
+      try {
+        await bookmark.collection.load();
+      } catch (_) {}
+    }
     await isar.writeTxn(() async {
-      await isar.bookmarks.put(bookmark); await bookmark.collection.save();
+      await isar.bookmarks.put(bookmark);
+      await bookmark.collection.save();
     });
   }
 

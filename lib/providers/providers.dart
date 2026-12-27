@@ -141,14 +141,50 @@ class BookmarkNotifier extends StateNotifier<AsyncValue<void>> {
     super.dispose();
   }
 
+  static String _normalizeHttpUrl(String raw) {
+    final trimmed = raw.trim();
+    if (RegExp(r'^https?://', caseSensitive: false).hasMatch(trimmed)) {
+      return trimmed;
+    }
+    return 'https://$trimmed';
+  }
+
+  Future<void> _ensureCollectionLoaded(Bookmark bookmark) async {
+    if (bookmark.collection.isAttached && !bookmark.collection.isLoaded) {
+      try {
+        await bookmark.collection.load();
+      } catch (_) {}
+    }
+  }
+
+  void _invalidateBookmarkProviders(
+    int? collectionId, {
+    bool includeTags = false,
+    bool includeCollections = false,
+  }) {
+    ref.invalidate(bookmarksProvider);
+    ref.invalidate(unsortedBookmarksProvider);
+    if (includeTags) {
+      ref.invalidate(allTagsProvider);
+    }
+    if (includeCollections) {
+      ref.invalidate(collectionsProvider);
+    }
+    if (collectionId != null) {
+      ref.invalidate(collectionBookmarksProvider(collectionId));
+    }
+  }
+
   Future<void> quickSave(String url, {BookmarkCollection? collection, bool isPinned = false}) async {
     state = const AsyncValue.loading();
     try {
       final repo = ref.read(repositoryProvider);
 
-      String cleanUrl = UrlHelper.extractUrl(url) ?? url.trim();
-      if (!cleanUrl.startsWith('http://') && !cleanUrl.startsWith('https://')) {
-        cleanUrl = 'https://$cleanUrl';
+      final extracted = UrlHelper.extractUrl(url) ?? url.trim();
+      final cleanUrl = _normalizeHttpUrl(extracted);
+      if (!UrlHelper.isValidUrl(cleanUrl)) {
+        state = AsyncValue.error(ArgumentError.value(url, 'url', 'Invalid URL'), StackTrace.current);
+        return;
       }
 
       final initialUri = Uri.tryParse(cleanUrl);
@@ -168,23 +204,22 @@ class BookmarkNotifier extends StateNotifier<AsyncValue<void>> {
       }
 
       await repo.addBookmark(bookmark);
+      if (!mounted) return;
 
       // Track as actively saving
       ref.read(savingBookmarkIdsProvider.notifier).update((set) => {...set, bookmark.id});
 
       // Invalidate providers so the placeholder appears in the grid immediately
-      ref.invalidate(bookmarksProvider);
-      ref.invalidate(unsortedBookmarksProvider);
-      if (collection != null) {
-        ref.invalidate(collectionBookmarksProvider(collection.id));
-      }
+      _invalidateBookmarkProviders(collection?.id);
 
       state = const AsyncValue.data(null);
 
       // Trigger background metadata fetching and resolution
       _fetchMetadataAndUpdate(bookmark, cleanUrl, collection);
     } catch (e, st) {
-      state = AsyncValue.error(e, st);
+      if (mounted) {
+        state = AsyncValue.error(e, st);
+      }
     }
   }
 
@@ -213,13 +248,13 @@ class BookmarkNotifier extends StateNotifier<AsyncValue<void>> {
               UrlHelper.isRedirectWrapper(cleanUrl)));
 
       final finalUrl = isWrapperOrCrossHost ? resolvedUrl : cleanUrl;
-      final targetUri = resolvedUri ?? cleanUri ?? Uri.parse(finalUrl);
+      final targetUri = resolvedUri ?? cleanUri ?? Uri.tryParse(finalUrl);
 
       // Attempt to fetch metadata
       String? title;
       String? description;
       String? imageUrl;
-      String? sourceDomain = targetUri.host;
+      final String? sourceDomain = targetUri?.host.isNotEmpty == true ? targetUri!.host : null;
 
       try {
         final data = await _metadataFetcher.fetchMetadata(
@@ -242,17 +277,30 @@ class BookmarkNotifier extends StateNotifier<AsyncValue<void>> {
 
       if (!mounted || cancelToken.isCancelled) return;
 
-      bookmark.url = finalUrl;
-      bookmark.title = title ?? cleanUrl;
-      bookmark.description = description;
-      // Pages behind bot challenges (AWS WAF, Cloudflare...) send 202/403 and
-      // cannot be scraped by any HTTP client, so no og:image exists. Keep a
-      // usable preview alive with an automatic page screenshot instead of
-      // leaving the background image permanently empty.
-      bookmark.imageUrl = imageUrl ?? UrlHelper.fallbackPreviewUrl(finalUrl);
-      bookmark.sourceDomain = sourceDomain;
+      // Re-fetch latest bookmark state so concurrent user edits are preserved
+      // and deleted bookmarks are never resurrected.
+      final latest = await repo.getBookmark(bookmark.id);
+      if (!mounted || cancelToken.isCancelled || latest == null) return;
 
-      await repo.updateBookmark(bookmark);
+      latest.url = finalUrl;
+      if (!latest.isTitleCustom) {
+        latest.title = title ?? cleanUrl;
+      }
+      if (description != null) {
+        latest.description = description;
+      }
+      if (!latest.isImageCustom && !_isLocalImagePath(latest.imageUrl)) {
+        // Pages behind bot challenges (AWS WAF, Cloudflare...) send 202/403 and
+        // cannot be scraped by any HTTP client, so no og:image exists. Keep a
+        // usable preview alive with an automatic page screenshot instead of
+        // leaving the background image permanently empty.
+        latest.imageUrl = imageUrl ?? UrlHelper.fallbackPreviewUrl(finalUrl);
+      }
+      if (sourceDomain != null) {
+        latest.sourceDomain = sourceDomain;
+      }
+
+      await repo.updateBookmark(latest);
     } catch (e) {
       debugPrint('Error updating bookmark metadata: $e');
     } finally {
@@ -261,11 +309,7 @@ class BookmarkNotifier extends StateNotifier<AsyncValue<void>> {
         ref.read(savingBookmarkIdsProvider.notifier).update(
               (set) => set.where((id) => id != bookmark.id).toSet(),
             );
-        ref.invalidate(bookmarksProvider);
-        ref.invalidate(unsortedBookmarksProvider);
-        if (collection != null) {
-          ref.invalidate(collectionBookmarksProvider(collection.id));
-        }
+        _invalidateBookmarkProviders(collection?.id);
       }
     }
   }
@@ -282,6 +326,7 @@ class BookmarkNotifier extends StateNotifier<AsyncValue<void>> {
 
     // Resolve tag to existing canonical version if available across all bookmarks
     final allBookmarks = await ref.read(bookmarksProvider.future);
+    if (!mounted) return;
     final allExistingTags = <String>{};
     for (final b in allBookmarks) {
       allExistingTags.addAll(b.tags);
@@ -289,15 +334,11 @@ class BookmarkNotifier extends StateNotifier<AsyncValue<void>> {
     final resolvedTag = TagHelper.resolveTag(clean, allExistingTags);
 
     final repo = ref.read(repositoryProvider);
+    await _ensureCollectionLoaded(bookmark);
     bookmark.tags = List.from(bookmark.tags)..add(resolvedTag);
     await repo.updateBookmark(bookmark);
-    ref.invalidate(bookmarksProvider);
-    ref.invalidate(unsortedBookmarksProvider);
-    ref.invalidate(allTagsProvider);
-    if (bookmark.collection.value != null) {
-      ref.invalidate(
-          collectionBookmarksProvider(bookmark.collection.value!.id));
-    }
+    if (!mounted) return;
+    _invalidateBookmarkProviders(bookmark.collection.value?.id, includeTags: true);
   }
 
   static bool _isLocalImagePath(String? raw) {
@@ -319,17 +360,10 @@ class BookmarkNotifier extends StateNotifier<AsyncValue<void>> {
     final cancelToken = _createCancelToken();
     ref.read(refreshingBookmarkIdsProvider.notifier).update((set) => {...set, bookmark.id});
     try {
-      if (bookmark.collection.isAttached && !bookmark.collection.isLoaded) {
-        try {
-          await bookmark.collection.load();
-        } catch (_) {}
-      }
+      await _ensureCollectionLoaded(bookmark);
       if (!mounted || cancelToken.isCancelled) return;
 
-      String url = UrlHelper.extractUrl(bookmark.url) ?? bookmark.url.trim();
-      if (!url.startsWith('http://') && !url.startsWith('https://')) {
-        url = 'https://$url';
-      }
+      final url = _normalizeHttpUrl(UrlHelper.extractUrl(bookmark.url) ?? bookmark.url);
       final resolvedUrl = await _metadataFetcher.resolveFinalUrl(
         url,
         cancelToken: cancelToken,
@@ -406,68 +440,40 @@ class BookmarkNotifier extends StateNotifier<AsyncValue<void>> {
     }
   }
 
-    Future<void> removeTag(Bookmark bookmark, String tag) async {
+  Future<void> removeTag(Bookmark bookmark, String tag) async {
     final repo = ref.read(repositoryProvider);
+    await _ensureCollectionLoaded(bookmark);
     bookmark.tags = List.from(bookmark.tags)..remove(tag);
     await repo.updateBookmark(bookmark);
-    ref.invalidate(bookmarksProvider);
-    ref.invalidate(unsortedBookmarksProvider);
-    ref.invalidate(allTagsProvider);
-    if (bookmark.collection.value != null) {
-      ref.invalidate(
-          collectionBookmarksProvider(bookmark.collection.value!.id));
-    }
+    if (!mounted) return;
+    _invalidateBookmarkProviders(bookmark.collection.value?.id, includeTags: true);
   }
 
   Future<void> markAsUnread(Bookmark bookmark) async {
     final repo = ref.read(repositoryProvider);
-    if (bookmark.collection.isAttached && !bookmark.collection.isLoaded) {
-      try {
-        await bookmark.collection.load();
-      } catch (_) {}
-    }
+    await _ensureCollectionLoaded(bookmark);
     bookmark.isRead = false;
     await repo.updateBookmark(bookmark);
-    ref.invalidate(bookmarksProvider);
-    ref.invalidate(unsortedBookmarksProvider);
-    if (bookmark.collection.value != null) {
-      ref.invalidate(
-          collectionBookmarksProvider(bookmark.collection.value!.id));
-    }
+    if (!mounted) return;
+    _invalidateBookmarkProviders(bookmark.collection.value?.id);
   }
 
   Future<void> markAsRead(Bookmark bookmark) async {
     final repo = ref.read(repositoryProvider);
-    if (bookmark.collection.isAttached && !bookmark.collection.isLoaded) {
-      try {
-        await bookmark.collection.load();
-      } catch (_) {}
-    }
+    await _ensureCollectionLoaded(bookmark);
     bookmark.isRead = true;
     await repo.updateBookmark(bookmark);
-    ref.invalidate(bookmarksProvider);
-    ref.invalidate(unsortedBookmarksProvider);
-    if (bookmark.collection.value != null) {
-      ref.invalidate(
-          collectionBookmarksProvider(bookmark.collection.value!.id));
-    }
+    if (!mounted) return;
+    _invalidateBookmarkProviders(bookmark.collection.value?.id);
   }
 
   Future<void> togglePin(Bookmark bookmark) async {
     final repo = ref.read(repositoryProvider);
-    if (bookmark.collection.isAttached && !bookmark.collection.isLoaded) {
-      try {
-        await bookmark.collection.load();
-      } catch (_) {}
-    }
+    await _ensureCollectionLoaded(bookmark);
     bookmark.isPinned = !bookmark.isPinned;
     await repo.updateBookmark(bookmark);
-    ref.invalidate(bookmarksProvider);
-    ref.invalidate(unsortedBookmarksProvider);
-    if (bookmark.collection.value != null) {
-      ref.invalidate(
-          collectionBookmarksProvider(bookmark.collection.value!.id));
-    }
+    if (!mounted) return;
+    _invalidateBookmarkProviders(bookmark.collection.value?.id);
   }
 
   Future<void> moveToCollection(Bookmark bookmark, BookmarkCollection? collection) async {
@@ -479,11 +485,7 @@ class BookmarkNotifier extends StateNotifier<AsyncValue<void>> {
     final repo = ref.read(repositoryProvider);
     final oldCollectionIds = <int>{};
     for (final bookmark in bookmarks) {
-      if (bookmark.collection.isAttached && !bookmark.collection.isLoaded) {
-        try {
-          await bookmark.collection.load();
-        } catch (_) {}
-      }
+      await _ensureCollectionLoaded(bookmark);
       final oldId = bookmark.collection.value?.id;
       if (oldId != null && (collection == null || oldId != collection.id)) {
         oldCollectionIds.add(oldId);
@@ -491,11 +493,8 @@ class BookmarkNotifier extends StateNotifier<AsyncValue<void>> {
       bookmark.collection.value = collection;
     }
     await repo.updateBookmarks(bookmarks);
-    ref.invalidate(bookmarksProvider);
-    ref.invalidate(unsortedBookmarksProvider);
-    if (collection != null) {
-      ref.invalidate(collectionBookmarksProvider(collection.id));
-    }
+    if (!mounted) return;
+    _invalidateBookmarkProviders(collection?.id);
     for (final oldId in oldCollectionIds) {
       ref.invalidate(collectionBookmarksProvider(oldId));
     }
@@ -511,34 +510,23 @@ class BookmarkNotifier extends StateNotifier<AsyncValue<void>> {
 
   Future<void> updateNotes(Bookmark bookmark, String notes) async {
     final repo = ref.read(repositoryProvider);
+    await _ensureCollectionLoaded(bookmark);
     bookmark.notes = notes;
     await repo.updateBookmark(bookmark);
-    ref.invalidate(bookmarksProvider);
-    ref.invalidate(unsortedBookmarksProvider);
-    if (bookmark.collection.value != null) {
-      ref.invalidate(
-          collectionBookmarksProvider(bookmark.collection.value!.id));
-    }
+    if (!mounted) return;
+    _invalidateBookmarkProviders(bookmark.collection.value?.id);
   }
 
   Future<void> updateTitle(Bookmark bookmark, String title) async {
     final trimmed = title.trim();
     if (trimmed.isEmpty) return;
     final repo = ref.read(repositoryProvider);
-    if (bookmark.collection.isAttached && !bookmark.collection.isLoaded) {
-      try {
-        await bookmark.collection.load();
-      } catch (_) {}
-    }
+    await _ensureCollectionLoaded(bookmark);
     bookmark.title = trimmed;
     bookmark.isTitleCustom = true;
     await repo.updateBookmark(bookmark);
-    ref.invalidate(bookmarksProvider);
-    ref.invalidate(unsortedBookmarksProvider);
-    if (bookmark.collection.value != null) {
-      ref.invalidate(
-          collectionBookmarksProvider(bookmark.collection.value!.id));
-    }
+    if (!mounted) return;
+    _invalidateBookmarkProviders(bookmark.collection.value?.id);
   }
 
   Future<void> updateImageUrl(
@@ -547,20 +535,12 @@ class BookmarkNotifier extends StateNotifier<AsyncValue<void>> {
     bool isCustom = true,
   }) async {
     final repo = ref.read(repositoryProvider);
-    if (bookmark.collection.isAttached && !bookmark.collection.isLoaded) {
-      try {
-        await bookmark.collection.load();
-      } catch (_) {}
-    }
+    await _ensureCollectionLoaded(bookmark);
     bookmark.imageUrl = imageUrl;
     bookmark.isImageCustom = isCustom;
     await repo.updateBookmark(bookmark);
-    ref.invalidate(bookmarksProvider);
-    ref.invalidate(unsortedBookmarksProvider);
-    if (bookmark.collection.value != null) {
-      ref.invalidate(
-          collectionBookmarksProvider(bookmark.collection.value!.id));
-    }
+    if (!mounted) return;
+    _invalidateBookmarkProviders(bookmark.collection.value?.id);
   }
 
   Future<void> deleteBookmark(Bookmark bookmark, {int? collectionId}) async {
@@ -575,11 +555,7 @@ class BookmarkNotifier extends StateNotifier<AsyncValue<void>> {
       affectedCollectionIds.add(collectionId);
     }
     for (final bookmark in bookmarks) {
-      if (bookmark.collection.isAttached && !bookmark.collection.isLoaded) {
-        try {
-          await bookmark.collection.load();
-        } catch (_) {}
-      }
+      await _ensureCollectionLoaded(bookmark);
       final colId = bookmark.collection.value?.id;
       if (colId != null) {
         affectedCollectionIds.add(colId);
@@ -587,9 +563,8 @@ class BookmarkNotifier extends StateNotifier<AsyncValue<void>> {
     }
     final ids = bookmarks.map((b) => b.id).toList();
     await repo.deleteBookmarks(ids);
-    ref.invalidate(bookmarksProvider);
-    ref.invalidate(unsortedBookmarksProvider);
-    ref.invalidate(collectionsProvider);
+    if (!mounted) return;
+    _invalidateBookmarkProviders(null, includeCollections: true);
     for (final colId in affectedCollectionIds) {
       ref.invalidate(collectionBookmarksProvider(colId));
     }

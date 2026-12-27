@@ -185,7 +185,14 @@ GoRouter _createRouter({
     GoRoute(
       path: '/collection/:id',
       pageBuilder: (context, state) {
-        final id = int.parse(state.pathParameters['id']!);
+        final id = int.tryParse(state.pathParameters['id'] ?? '');
+        if (id == null) {
+          return _buildPageWithTransition(
+            context: context,
+            state: state,
+            child: const HomeScreen(),
+          );
+        }
         final collection = state.extra as BookmarkCollection?;
         return _buildPageWithTransition(
           context: context,

@@ -128,39 +128,44 @@ class AppSettingsNotifier extends StateNotifier<AppSettingsState> {
   Future<void> ensureLoaded() => _loadFuture ??= load();
 
   Future<void> load() async {
-    final prefs = await SharedPreferences.getInstance();
-    final storedLang = prefs.getString(_languageKey);
-    final languageCode =
-        (storedLang != null && kSupportedLanguageCodes.contains(storedLang))
-            ? storedLang
-            : 'en';
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final storedLang = prefs.getString(_languageKey);
+      final languageCode =
+          (storedLang != null && kSupportedLanguageCodes.contains(storedLang))
+              ? storedLang
+              : 'en';
 
-    final storedHeadline = prefs.getString(_headlineKey);
-    final headline = (storedHeadline != null && storedHeadline.trim().isNotEmpty)
-        ? storedHeadline
-        : null;
+      final storedHeadline = prefs.getString(_headlineKey);
+      final headline =
+          (storedHeadline != null && storedHeadline.trim().isNotEmpty)
+              ? storedHeadline
+              : null;
 
-    var userId = prefs.getString(_userIdKey) ?? '';
-    if (userId.isEmpty) {
-      userId = generateUuidV4();
-      await prefs.setString(_userIdKey, userId);
+      var userId = prefs.getString(_userIdKey) ?? '';
+      if (userId.isEmpty) {
+        userId = generateUuidV4();
+        await prefs.setString(_userIdKey, userId);
+      }
+
+      final haptic = prefs.getBool(_hapticKey) ?? true;
+      AppHaptics.setEnabled(haptic);
+      final darkMode = prefs.getBool(_darkModeKey) ?? false;
+      unawaited(_syncNativeNightMode(darkMode));
+
+      if (!mounted) return;
+      state = AppSettingsState(
+        isLoaded: true,
+        hapticFeedback: haptic,
+        darkMode: darkMode,
+        languageCode: languageCode,
+        customHomeHeadline: headline,
+        newSaveReminders: prefs.getBool(_remindersKey) ?? true,
+        userId: userId,
+      );
+    } catch (e) {
+      debugPrint('Failed to load app settings: $e');
     }
-
-    final haptic = prefs.getBool(_hapticKey) ?? true;
-    AppHaptics.setEnabled(haptic);
-    final darkMode = prefs.getBool(_darkModeKey) ?? false;
-    unawaited(_syncNativeNightMode(darkMode));
-
-    if (!mounted) return;
-    state = AppSettingsState(
-      isLoaded: true,
-      hapticFeedback: haptic,
-      darkMode: darkMode,
-      languageCode: languageCode,
-      customHomeHeadline: headline,
-      newSaveReminders: prefs.getBool(_remindersKey) ?? true,
-      userId: userId,
-    );
   }
 
   Future<void> setHapticFeedback(bool value) async {
@@ -170,6 +175,7 @@ class AppSettingsNotifier extends StateNotifier<AppSettingsState> {
     }
     state = state.copyWith(hapticFeedback: value);
     final prefs = await SharedPreferences.getInstance();
+    if (!mounted) return;
     await prefs.setBool(_hapticKey, value);
   }
 
@@ -180,6 +186,7 @@ class AppSettingsNotifier extends StateNotifier<AppSettingsState> {
     state = state.copyWith(darkMode: value);
     unawaited(_syncNativeNightMode(value));
     final prefs = await SharedPreferences.getInstance();
+    if (!mounted) return;
     await prefs.setBool(_darkModeKey, value);
   }
 
@@ -190,6 +197,7 @@ class AppSettingsNotifier extends StateNotifier<AppSettingsState> {
     }
     state = state.copyWith(languageCode: normalized);
     final prefs = await SharedPreferences.getInstance();
+    if (!mounted) return;
     await prefs.setString(_languageKey, normalized);
   }
 
@@ -199,6 +207,7 @@ class AppSettingsNotifier extends StateNotifier<AppSettingsState> {
     }
     final trimmed = headline?.trim();
     final prefs = await SharedPreferences.getInstance();
+    if (!mounted) return;
     if (trimmed == null || trimmed.isEmpty) {
       state = state.copyWith(clearHomeHeadline: true);
       await prefs.remove(_headlineKey);
@@ -214,6 +223,7 @@ class AppSettingsNotifier extends StateNotifier<AppSettingsState> {
     }
     state = state.copyWith(newSaveReminders: value);
     final prefs = await SharedPreferences.getInstance();
+    if (!mounted) return;
     await prefs.setBool(_remindersKey, value);
   }
 
@@ -227,40 +237,52 @@ class AppSettingsNotifier extends StateNotifier<AppSettingsState> {
     bool? newSaveReminders,
   }) async {
     final prefs = await SharedPreferences.getInstance();
-    var next = state;
+    if (!mounted) return;
 
     if (hapticFeedback != null) {
       AppHaptics.setEnabled(hapticFeedback);
-      next = next.copyWith(hapticFeedback: hapticFeedback);
       await prefs.setBool(_hapticKey, hapticFeedback);
     }
     if (darkMode != null) {
-      next = next.copyWith(darkMode: darkMode);
       unawaited(_syncNativeNightMode(darkMode));
       await prefs.setBool(_darkModeKey, darkMode);
     }
     if (languageCode != null && kSupportedLanguageCodes.contains(languageCode)) {
-      next = next.copyWith(languageCode: languageCode);
       await prefs.setString(_languageKey, languageCode);
     }
     if (hasCustomHomeHeadline) {
       final trimmed = customHomeHeadline?.trim();
       if (trimmed == null || trimmed.isEmpty) {
-        next = next.copyWith(clearHomeHeadline: true);
         await prefs.remove(_headlineKey);
       } else {
-        next = next.copyWith(customHomeHeadline: trimmed);
         await prefs.setString(_headlineKey, trimmed);
       }
     }
     if (newSaveReminders != null) {
-      next = next.copyWith(newSaveReminders: newSaveReminders);
       await prefs.setBool(_remindersKey, newSaveReminders);
     }
 
-    if (mounted) {
-      state = next;
+    if (!mounted) return;
+    var next = state;
+    if (hapticFeedback != null) {
+      next = next.copyWith(hapticFeedback: hapticFeedback);
     }
+    if (darkMode != null) {
+      next = next.copyWith(darkMode: darkMode);
+    }
+    if (languageCode != null && kSupportedLanguageCodes.contains(languageCode)) {
+      next = next.copyWith(languageCode: languageCode);
+    }
+    if (hasCustomHomeHeadline) {
+      final trimmed = customHomeHeadline?.trim();
+      next = (trimmed == null || trimmed.isEmpty)
+          ? next.copyWith(clearHomeHeadline: true)
+          : next.copyWith(customHomeHeadline: trimmed);
+    }
+    if (newSaveReminders != null) {
+      next = next.copyWith(newSaveReminders: newSaveReminders);
+    }
+    state = next;
   }
 }
 
