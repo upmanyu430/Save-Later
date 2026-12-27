@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:collection';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
@@ -20,14 +21,23 @@ class ThumbnailCacheService {
     this.maxEntries = 500,
     this.maxTotalBytes = 80 * 1024 * 1024,
   })  : _httpClient = httpClient ?? http.Client(),
+        _ownsHttpClient = httpClient == null,
         _cacheDirectoryProvider = cacheDirectoryProvider ?? getTemporaryDirectory;
 
   static final ThumbnailCacheService instance = ThumbnailCacheService();
+  static const int _maxThumbnailBytes = 10 * 1024 * 1024;
 
   final http.Client _httpClient;
+  final bool _ownsHttpClient;
   final Future<Directory> Function() _cacheDirectoryProvider;
   final int maxEntries;
   final int maxTotalBytes;
+
+  void dispose() {
+    if (_ownsHttpClient) {
+      _httpClient.close();
+    }
+  }
 
   final LinkedHashMap<String, _CacheEntry> _index =
       LinkedHashMap<String, _CacheEntry>();
@@ -50,7 +60,9 @@ class ThumbnailCacheService {
       hash ^= byte;
       hash = (hash * fnvPrime) & 0xFFFFFFFFFFFFFFFF;
     }
-    return hash.toRadixString(16).padLeft(16, '0');
+    final high = ((hash >> 32) & 0xFFFFFFFF).toRadixString(16).padLeft(8, '0');
+    final low = (hash & 0xFFFFFFFF).toRadixString(16).padLeft(8, '0');
+    return '$high$low';
   }
 
   /// Initializes the cache directory and loads existing entries into memory.
@@ -78,6 +90,12 @@ class ThumbnailCacheService {
         final name = entity.uri.pathSegments.isNotEmpty
             ? entity.uri.pathSegments.last
             : '';
+        if (name.endsWith('.tmp')) {
+          try {
+            await entity.delete();
+          } catch (_) {}
+          continue;
+        }
         if (!name.endsWith('.img')) continue;
         final stat = await entity.stat();
         if (stat.size <= 0) {
@@ -114,6 +132,10 @@ class ThumbnailCacheService {
     final key = cacheKeyForUrl(trimmed);
     final entry = _index.remove(key);
     if (entry == null) return null;
+    if (!entry.file.existsSync()) {
+      _totalBytes = (_totalBytes - entry.size).clamp(0, maxTotalBytes * 2);
+      return null;
+    }
     _index[key] = entry;
     return entry.file;
   }
@@ -161,25 +183,48 @@ class ThumbnailCacheService {
     required Duration timeout,
   }) async {
     final uri = Uri.tryParse(url);
-    if (uri == null || !uri.hasScheme) return null;
+    if (uri == null ||
+        (uri.scheme != 'http' && uri.scheme != 'https') ||
+        uri.host.isEmpty) {
+      return null;
+    }
 
     try {
-      final response = await _httpClient.get(uri).timeout(timeout);
-      if (response.statusCode != 200 || response.bodyBytes.isEmpty) {
+      final request = http.Request('GET', uri);
+      final streamedResponse = await _httpClient.send(request).timeout(timeout);
+      if (streamedResponse.statusCode != 200) {
         return null;
       }
 
-      final contentType = response.headers['content-type']?.toLowerCase() ?? '';
+      final declaredLength = streamedResponse.contentLength;
+      if (declaredLength != null && declaredLength > _maxThumbnailBytes) {
+        return null;
+      }
+
+      final contentType =
+          streamedResponse.headers['content-type']?.toLowerCase() ?? '';
       if (contentType.isNotEmpty &&
           !contentType.startsWith('image/') &&
           !contentType.contains('octet-stream')) {
         return null;
       }
 
+      final builder = BytesBuilder(copy: false);
+      await for (final chunk in streamedResponse.stream.timeout(timeout)) {
+        if (builder.length + chunk.length > _maxThumbnailBytes) {
+          return null;
+        }
+        builder.add(chunk);
+      }
+      final bodyBytes = builder.takeBytes();
+      if (bodyBytes.isEmpty) {
+        return null;
+      }
+
       // thum.io returns an animated GIF gray spinner placeholder while a
       // screenshot is still rendering. Never cache or display it.
       if (uri.host.toLowerCase().contains('thum.io') &&
-          (contentType.contains('gif') || _isGifBytes(response.bodyBytes))) {
+          (contentType.contains('gif') || _isGifBytes(bodyBytes))) {
         return null;
       }
 
@@ -189,13 +234,13 @@ class ThumbnailCacheService {
       final key = cacheKeyForUrl(url);
       final targetFile = File('${dir.path}/$key.img');
       final tmpFile = File('${dir.path}/$key.tmp');
-      await tmpFile.writeAsBytes(response.bodyBytes, flush: false);
+      await tmpFile.writeAsBytes(bodyBytes, flush: false);
       if (await targetFile.exists()) {
         await targetFile.delete();
       }
       final savedFile = await tmpFile.rename(targetFile.path);
 
-      final size = response.bodyBytes.length;
+      final size = bodyBytes.length;
       final previous = _index.remove(key);
       if (previous != null) {
         _totalBytes = (_totalBytes - previous.size).clamp(0, maxTotalBytes * 2);

@@ -108,14 +108,22 @@ class AppUpdateService {
   static const Duration _requestTimeout = Duration(seconds: 15);
 
   final http.Client _client;
+  final bool _ownsClient;
   final Future<Directory> Function() _tempDirectoryProvider;
 
   AppUpdateService({
     http.Client? client,
     Future<Directory> Function()? tempDirectoryProvider,
   })  : _client = client ?? http.Client(),
+        _ownsClient = client == null,
         _tempDirectoryProvider =
             tempDirectoryProvider ?? getTemporaryDirectory;
+
+  void dispose() {
+    if (_ownsClient) {
+      _client.close();
+    }
+  }
 
   /// Strips leading `v`/`V`, build metadata (`+...`), and whitespace.
   static String normalizeVersion(String raw) {
@@ -223,10 +231,15 @@ class AppUpdateService {
     bool Function()? isCancelled,
   }) async {
     final downloadUrl = release.apkDownloadUrl;
-    if (downloadUrl == null || downloadUrl.isEmpty) {
+    final downloadUri = downloadUrl == null ? null : Uri.tryParse(downloadUrl);
+    if (downloadUrl == null ||
+        downloadUrl.isEmpty ||
+        downloadUri == null ||
+        downloadUri.scheme.toLowerCase() != 'https' ||
+        downloadUri.host.isEmpty) {
       throw const AppUpdateException(
         AppUpdateErrorType.noApkAsset,
-        'No APK asset attached to this release.',
+        'No valid HTTPS APK asset attached to this release.',
       );
     }
 
@@ -250,7 +263,7 @@ class AppUpdateService {
 
     IOSink? sink;
     try {
-      final request = http.Request('GET', Uri.parse(downloadUrl));
+      final request = http.Request('GET', downloadUri);
       final streamedResponse = await _client.send(request).timeout(_requestTimeout);
       if (streamedResponse.statusCode < 200 ||
           streamedResponse.statusCode >= 300) {
@@ -266,7 +279,7 @@ class AppUpdateService {
 
       final fileSink = targetFile.openWrite();
       sink = fileSink;
-      await for (final chunk in streamedResponse.stream) {
+      await for (final chunk in streamedResponse.stream.timeout(_requestTimeout)) {
         if (isCancelled?.call() == true) {
           await fileSink.close();
           sink = null;

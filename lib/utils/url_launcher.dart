@@ -19,8 +19,10 @@ Future<bool> openUrl(String urlString, {BuildContext? context}) async {
     }
 
     final uri = Uri.tryParse(normalized);
+    const allowedSchemes = {'http', 'https', 'mailto', 'tel'};
     if (uri == null ||
         !uri.hasScheme ||
+        !allowedSchemes.contains(uri.scheme.toLowerCase()) ||
         ((uri.scheme == 'http' || uri.scheme == 'https') && uri.host.isEmpty)) {
       debugPrint('Cannot parse valid URI: $urlString');
       if (context != null && context.mounted) {

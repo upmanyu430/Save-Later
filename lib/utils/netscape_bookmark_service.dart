@@ -319,9 +319,15 @@ class NetscapeBookmarkService {
     final addDateRaw = anchor.attributes['add_date']?.trim();
     DateTime createdAt = DateTime.now();
     if (addDateRaw != null && addDateRaw.isNotEmpty) {
-      final seconds = int.tryParse(addDateRaw);
-      if (seconds != null && seconds > 0) {
-        createdAt = DateTime.fromMillisecondsSinceEpoch(seconds * 1000);
+      final epoch = int.tryParse(addDateRaw);
+      if (epoch != null && epoch > 0) {
+        if (epoch < 100000000000) {
+          createdAt = DateTime.fromMillisecondsSinceEpoch(epoch * 1000);
+        } else if (epoch >= 100000000000000) {
+          createdAt = DateTime.fromMicrosecondsSinceEpoch(epoch);
+        } else {
+          createdAt = DateTime.fromMillisecondsSinceEpoch(epoch);
+        }
       }
     }
 

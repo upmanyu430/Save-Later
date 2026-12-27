@@ -922,15 +922,27 @@ class BookmarkBackupService {
       return null;
     }
 
+    const maxZipEntryBytes = 50 * 1024 * 1024;
+    Uint8List readZipEntryBytes(ArchiveFile file) {
+      if (file.size > maxZipEntryBytes) {
+        throw const FormatException('Backup archive entry exceeds maximum allowed size.');
+      }
+      final bytes = Uint8List.fromList(file.content);
+      if (bytes.length > maxZipEntryBytes) {
+        throw const FormatException('Backup archive entry exceeds maximum allowed size.');
+      }
+      return bytes;
+    }
+
     final backupJson = findByBasename('backup.json') ?? findByExtension(['.json']);
     if (backupJson != null) {
-      final text = decodeUtf8(Uint8List.fromList(backupJson.content));
+      final text = decodeUtf8(readZipEntryBytes(backupJson));
       return _parseJsonBackup(text);
     }
 
     final htmlFile = findByExtension(['.html', '.htm']);
     if (htmlFile != null) {
-      final text = decodeUtf8(Uint8List.fromList(htmlFile.content));
+      final text = decodeUtf8(readZipEntryBytes(htmlFile));
       final entries = NetscapeBookmarkService.parseNetscapeHtml(text);
       if (entries.isEmpty) {
         throw const FormatException('No valid bookmarks found in backup archive.');
@@ -940,7 +952,7 @@ class BookmarkBackupService {
 
     final csvFile = findByExtension(['.csv']);
     if (csvFile != null) {
-      final text = decodeUtf8(Uint8List.fromList(csvFile.content));
+      final text = decodeUtf8(readZipEntryBytes(csvFile));
       final entries = parseCsv(text);
       if (entries.isEmpty) {
         throw const FormatException('No valid bookmarks found in backup archive.');
@@ -1564,16 +1576,20 @@ class BookmarkBackupService {
           return _dateFromEpoch(numeric);
         }
       }
-    } else if (value is int && value > 0) {
-      return _dateFromEpoch(value);
+    } else if (value is num && value > 0) {
+      return _dateFromEpoch(value.toInt());
     }
     return DateTime.now();
   }
 
   static DateTime _dateFromEpoch(int value) {
-    // 10-digit values (~1.7B) are Unix seconds; 13-digit values are milliseconds.
+    // 10-digit values (~1.7B) are Unix seconds; 13-digit values are milliseconds;
+    // 16-digit values are microseconds.
     if (value < 100000000000) {
       return DateTime.fromMillisecondsSinceEpoch(value * 1000);
+    }
+    if (value >= 100000000000000) {
+      return DateTime.fromMicrosecondsSinceEpoch(value);
     }
     return DateTime.fromMillisecondsSinceEpoch(value);
   }

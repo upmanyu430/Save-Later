@@ -167,8 +167,13 @@ class ThumbnailPreloader {
       final fallbackFile = await _cache.getOrFetch(target.fallbackUrl);
       if (fallbackFile != null) {
         onStageResolved?.call(target.url, target.imageUrl, 1);
+        return;
       }
     }
+
+    // Allow future prewarm calls to retry if both primary and fallback failed
+    // (e.g. device was temporarily offline).
+    _queuedOrDoneKeys.remove('${target.url}|${target.imageUrl ?? ''}');
   }
 }
 

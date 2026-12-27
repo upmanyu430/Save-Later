@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:typed_data';
 import 'package:html/parser.dart' as parser;
 import 'package:http/http.dart' as http;
 import 'package:metadata_fetch/metadata_fetch.dart';
@@ -90,7 +91,7 @@ class UrlHelper {
 
   // Regex matching standalone domain-like paths (e.g. "github.com/flutter")
   static final RegExp _domainRegex = RegExp(
-    r'^[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}(/[^\s]*)?$',
+    r'^[a-zA-Z0-9.-]+\.(?:xn--[a-zA-Z0-9-]+|[a-zA-Z]{2,})(/[^\s]*)?$',
   );
 
   /// Extracts the first valid HTTP/HTTPS or www URL from [text].
@@ -114,8 +115,8 @@ class UrlHelper {
 
     String url = match.group(0)!;
 
-    // Strip trailing punctuation: .,!?:;'"
-    url = url.replaceAll(RegExp(r'''[.,!?:;'"\]]+$'''), '');
+    // Strip trailing punctuation: .,!?:;'">]
+    url = url.replaceAll(RegExp(r'''[.,!?:;'"\]>]+$'''), '');
 
     // If there is an unbalanced closing parenthesis at the end (e.g., "(https://example.com)"), strip it
     while (url.endsWith(')') && '('.allMatches(url).length < ')'.allMatches(url).length) {
@@ -123,7 +124,7 @@ class UrlHelper {
     }
 
     // Re-check trailing punctuation after stripping parenthesis
-    url = url.replaceAll(RegExp(r'''[.,!?:;'"\]]+$'''), '');
+    url = url.replaceAll(RegExp(r'''[.,!?:;'"\]>]+$'''), '');
 
     if (url.startsWith(RegExp(r'www\.', caseSensitive: false))) {
       url = 'https://$url';
@@ -205,12 +206,16 @@ class UrlHelper {
     final uri = Uri.tryParse(trimmed);
     if (uri == null) return null;
 
-    if (uri.hasScheme && (uri.scheme == 'http' || uri.scheme == 'https')) {
-      return trimmed;
+    if (uri.hasScheme) {
+      final scheme = uri.scheme.toLowerCase();
+      if (scheme == 'http' || scheme == 'https') {
+        return trimmed;
+      }
+      return null;
     }
 
     if (baseUrl == null || baseUrl.trim().isEmpty) {
-      return trimmed;
+      return null;
     }
 
     final cleanBase = baseUrl.trim().startsWith(RegExp(r'https?:\/\/', caseSensitive: false))
@@ -218,12 +223,15 @@ class UrlHelper {
         : 'https://${baseUrl.trim()}';
 
     final baseUri = Uri.tryParse(cleanBase);
-    if (baseUri == null) return trimmed;
+    if (baseUri == null) return null;
 
     try {
-      return baseUri.resolveUri(uri).toString();
+      final resolved = baseUri.resolveUri(uri);
+      final scheme = resolved.scheme.toLowerCase();
+      if (scheme != 'http' && scheme != 'https') return null;
+      return resolved.toString();
     } catch (_) {
-      return trimmed;
+      return null;
     }
   }
 
@@ -302,6 +310,11 @@ class UrlHelper {
   }) async {
     final trimmed = url.trim();
     if (trimmed.isEmpty) return trimmed;
+
+    if (RegExp(r'^[a-zA-Z][a-zA-Z0-9+.-]*:').hasMatch(trimmed) &&
+        !trimmed.startsWith(RegExp(r'https?:\/\/', caseSensitive: false))) {
+      return trimmed;
+    }
 
     final normalized = trimmed.startsWith(RegExp(r'https?:\/\/', caseSensitive: false))
         ? trimmed
@@ -435,16 +448,51 @@ class UrlHelper {
       'Accept-Language': 'en-US,en;q=0.9',
     };
 
+    const maxMetadataBytes = 512 * 1024;
     final client = http.Client();
     try {
-      final response = await _awaitWithTimeoutAndCancel(
-        client.get(targetUri, headers: headers),
+      final request = http.Request('GET', targetUri)..headers.addAll(headers);
+      final streamedResponse = await _awaitWithTimeoutAndCancel(
+        client.send(request),
         timeout: timeout,
         cancelToken: cancelToken,
         onAbort: client.close,
       );
-      if (response.statusCode == 200) {
-        final document = parser.parse(utf8.decode(response.bodyBytes, allowMalformed: true));
+      if (streamedResponse.statusCode == 200) {
+        final contentType =
+            streamedResponse.headers['content-type']?.toLowerCase() ?? '';
+        if (contentType.isNotEmpty &&
+            !contentType.contains('html') &&
+            !contentType.contains('xml') &&
+            !contentType.startsWith('text/')) {
+          return null;
+        }
+
+        final builder = BytesBuilder(copy: false);
+        Future<List<int>> readCappedBytes() async {
+          await for (final chunk in streamedResponse.stream) {
+            if (cancelToken?.isCancelled == true) {
+              throw const _CancelledException();
+            }
+            final remaining = maxMetadataBytes - builder.length;
+            if (remaining <= 0) break;
+            if (chunk.length <= remaining) {
+              builder.add(chunk);
+            } else {
+              builder.add(chunk.sublist(0, remaining));
+              break;
+            }
+          }
+          return builder.takeBytes();
+        }
+
+        final bytes = await _awaitWithTimeoutAndCancel(
+          readCappedBytes(),
+          timeout: timeout,
+          cancelToken: cancelToken,
+          onAbort: client.close,
+        );
+        final document = parser.parse(utf8.decode(bytes, allowMalformed: true));
         final data = MetadataParser.parse(document, url: targetUri.toString());
 
         // Check additional meta tags for image if OpenGraph / TwitterCard missed it:
@@ -504,21 +552,11 @@ class UrlHelper {
       if (e is _CancelledException || cancelToken?.isCancelled == true) {
         return null;
       }
-      // Fall through to MetadataFetch.extract
+      return null;
     } finally {
       client.close();
     }
 
-    if (cancelToken?.isCancelled == true) return null;
-
-    try {
-      return await _awaitWithTimeoutAndCancel(
-        MetadataFetch.extract(targetUri.toString()),
-        timeout: timeout,
-        cancelToken: cancelToken,
-      );
-    } catch (_) {
-      return null;
-    }
+    return null;
   }
 }
