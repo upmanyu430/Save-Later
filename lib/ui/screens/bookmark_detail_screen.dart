@@ -57,10 +57,12 @@ class _BookmarkDetailScreenState extends ConsumerState<BookmarkDetailScreen> {
   bool _isLoading = false;
   bool _notFound = false;
   bool _isPickingImage = false;
+  late final BookmarkNotifier _bookmarkNotifier;
 
   @override
   void initState() {
     super.initState();
+    _bookmarkNotifier = ref.read(bookmarkNotifierProvider.notifier);
     _notesController = TextEditingController();
     _titleController = TextEditingController();
 
@@ -134,7 +136,7 @@ class _BookmarkDetailScreenState extends ConsumerState<BookmarkDetailScreen> {
     _saveTimer = Timer(const Duration(milliseconds: 500), () async {
       // Save notes after user stops typing for 500ms
       bookmark.notes = val;
-      await ref.read(bookmarkNotifierProvider.notifier).updateNotes(bookmark, val);
+      await _bookmarkNotifier.updateNotes(bookmark, val);
       _lastSavedNotes = val;
     });
   }
@@ -194,7 +196,7 @@ class _BookmarkDetailScreenState extends ConsumerState<BookmarkDetailScreen> {
     // Cancel debounce timer since we're saving immediately
     _saveTimer?.cancel();
     bookmark.notes = val;
-    await ref.read(bookmarkNotifierProvider.notifier).updateNotes(bookmark, val);
+    await _bookmarkNotifier.updateNotes(bookmark, val);
     _lastSavedNotes = val;
   }
 
@@ -593,7 +595,6 @@ class _BookmarkDetailScreenState extends ConsumerState<BookmarkDetailScreen> {
                                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                                 child: TextField(
                                   controller: _titleController,
-                                  onChanged: (_) => setState(() {}),
                                   style: TextStyle(
                                     fontSize: 23,
                                     fontWeight: FontWeight.w900,
@@ -634,22 +635,26 @@ class _BookmarkDetailScreenState extends ConsumerState<BookmarkDetailScreen> {
                                     ),
                                   ),
                                   const SizedBox(width: AppDimensions.paddingSm),
-                                  _buildEditorSaveButton(
-                                    enabled: _titleController.text.trim().isNotEmpty &&
-                                        _titleController.text != _initialTitleBeforeEdit,
-                                    label: l10n.save,
-                                    onSave: () async {
-                                      final newTitle = _titleController.text.trim();
-                                      if (newTitle.isNotEmpty) {
-                                        await ref
-                                            .read(bookmarkNotifierProvider.notifier)
-                                            .updateTitle(bookmark, newTitle);
-                                        if (mounted) {
-                                          setState(() {
-                                            _isEditingTitle = false;
-                                          });
-                                        }
-                                      }
+                                  ValueListenableBuilder<TextEditingValue>(
+                                    valueListenable: _titleController,
+                                    builder: (context, value, _) {
+                                      final canSaveTitle = value.text.trim().isNotEmpty &&
+                                          value.text != _initialTitleBeforeEdit;
+                                      return _buildEditorSaveButton(
+                                        enabled: canSaveTitle,
+                                        label: l10n.save,
+                                        onSave: () async {
+                                          final newTitle = _titleController.text.trim();
+                                          if (newTitle.isNotEmpty) {
+                                            await _bookmarkNotifier.updateTitle(bookmark, newTitle);
+                                            if (mounted) {
+                                              setState(() {
+                                                _isEditingTitle = false;
+                                              });
+                                            }
+                                          }
+                                        },
+                                      );
                                     },
                                   ),
                                 ],
@@ -888,9 +893,10 @@ class _BookmarkDetailScreenState extends ConsumerState<BookmarkDetailScreen> {
                                 ),
                               ),
                               if (_isEditingNotes) ...[
-                                Builder(
-                                  builder: (context) {
-                                    final canSaveNotes = _notesController.text != _initialNotesBeforeEdit;
+                                ValueListenableBuilder<TextEditingValue>(
+                                  valueListenable: _notesController,
+                                  builder: (context, value, _) {
+                                    final canSaveNotes = value.text != _initialNotesBeforeEdit;
                                     return Row(
                                       mainAxisSize: MainAxisSize.min,
                                       children: [
@@ -952,9 +958,7 @@ class _BookmarkDetailScreenState extends ConsumerState<BookmarkDetailScreen> {
                                 style: TextStyle(color: colors.textPrimary, fontSize: 14),
                                 onTap: _startEditingNotes,
                                 onChanged: (val) {
-                                  setState(() {
-                                    _notesEdited = true;
-                                  });
+                                  _notesEdited = true;
                                   _scheduleSaveNotes(val);
                                 },
                                 onEditingComplete: () {
@@ -1014,28 +1018,34 @@ class _BookmarkDetailScreenState extends ConsumerState<BookmarkDetailScreen> {
                       SizedBox(
                         width: 44,
                         height: 44,
-                        child: NeoButton(
-                          onPressed: () => context.pop(),
-                          padding: EdgeInsets.zero,
-                          color: colors.card,
-                          borderRadius: AppDimensions.radiusMd,
-                          borderWidth: AppDimensions.borderWidthMd,
-                          child: Icon(Icons.arrow_back, size: AppDimensions.iconSizeMd, color: colors.textPrimary),
+                        child: Tooltip(
+                          message: MaterialLocalizations.of(context).backButtonTooltip,
+                          child: NeoButton(
+                            onPressed: () => context.pop(),
+                            padding: EdgeInsets.zero,
+                            color: colors.card,
+                            borderRadius: AppDimensions.radiusMd,
+                            borderWidth: AppDimensions.borderWidthMd,
+                            child: Icon(Icons.arrow_back, size: AppDimensions.iconSizeMd, color: colors.textPrimary),
+                          ),
                         ),
                       ),
                       SizedBox(
                         width: 44,
                         height: 44,
-                        child: NeoButton(
-                          onPressed: _pickBackgroundImage,
-                          padding: EdgeInsets.zero,
-                          color: colors.card,
-                          borderRadius: AppDimensions.radiusMd,
-                          borderWidth: AppDimensions.borderWidthMd,
-                          child: Icon(
-                            Icons.photo_library_outlined,
-                            size: AppDimensions.iconSizeMd,
-                            color: colors.textPrimary,
+                        child: Tooltip(
+                          message: 'Change background image',
+                          child: NeoButton(
+                            onPressed: _pickBackgroundImage,
+                            padding: EdgeInsets.zero,
+                            color: colors.card,
+                            borderRadius: AppDimensions.radiusMd,
+                            borderWidth: AppDimensions.borderWidthMd,
+                            child: Icon(
+                              Icons.photo_library_outlined,
+                              size: AppDimensions.iconSizeMd,
+                              color: colors.textPrimary,
+                            ),
                           ),
                         ),
                       ),
@@ -1910,24 +1920,31 @@ class _AddTagSheetState extends ConsumerState<_AddTagSheet>
                                     if (isDuplicateOnBookmark) ...[
                                       const SizedBox(height: 10),
                                       NeoBox(
-                                        color: const Color(0xFFFFD1D1),
+                                        color: Theme.of(context).brightness == Brightness.dark
+                                            ? const Color(0xFF4A2024)
+                                            : const Color(0xFFFFD1D1),
                                         padding: const EdgeInsets.symmetric(
                                             horizontal: 12, vertical: 8),
                                         borderRadius: AppDimensions.radiusSm,
                                         borderWidth: 2,
                                         child: Row(
                                           children: [
-                                            const Icon(Icons.info_outline,
+                                            Icon(
+                                                Icons.info_outline,
                                                 size: 16,
-                                                color: Color(0xFFC0392B)),
+                                                color: Theme.of(context).brightness == Brightness.dark
+                                                    ? const Color(0xFFFF8A95)
+                                                    : const Color(0xFFC0392B)),
                                             const SizedBox(width: 8),
                                             Expanded(
                                               child: Text(
                                                 l10n.tagAlreadyAdded,
-                                                style: const TextStyle(
+                                                style: TextStyle(
                                                   fontSize: 12,
                                                   fontWeight: FontWeight.bold,
-                                                  color: Color(0xFFC0392B),
+                                                  color: Theme.of(context).brightness == Brightness.dark
+                                                      ? const Color(0xFFFF8A95)
+                                                      : const Color(0xFFC0392B),
                                                 ),
                                               ),
                                             ),
@@ -1938,26 +1955,32 @@ class _AddTagSheetState extends ConsumerState<_AddTagSheet>
                                         canonicalMatch != cleanQuery) ...[
                                       const SizedBox(height: 10),
                                       NeoBox(
-                                        color: const Color(0xFFD4EDDA),
+                                        color: Theme.of(context).brightness == Brightness.dark
+                                            ? const Color(0xFF1D3E28)
+                                            : const Color(0xFFD4EDDA),
                                         padding: const EdgeInsets.symmetric(
                                             horizontal: 12, vertical: 8),
                                         borderRadius: AppDimensions.radiusSm,
                                         borderWidth: 2,
                                         child: Row(
                                           children: [
-                                            const Icon(
+                                            Icon(
                                                 Icons.check_circle_outline,
                                                 size: 16,
-                                                color: Color(0xFF155724)),
+                                                color: Theme.of(context).brightness == Brightness.dark
+                                                    ? const Color(0xFF7BE495)
+                                                    : const Color(0xFF155724)),
                                             const SizedBox(width: 8),
                                             Expanded(
                                               child: Text(
                                                 l10n.matchesExistingTag(
                                                     canonicalMatch),
-                                                style: const TextStyle(
+                                                style: TextStyle(
                                                   fontSize: 12,
                                                   fontWeight: FontWeight.bold,
-                                                  color: Color(0xFF155724),
+                                                  color: Theme.of(context).brightness == Brightness.dark
+                                                      ? const Color(0xFF7BE495)
+                                                      : const Color(0xFF155724),
                                                 ),
                                               ),
                                             ),

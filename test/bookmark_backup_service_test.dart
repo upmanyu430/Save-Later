@@ -55,6 +55,13 @@ class _InMemoryFakeRepository extends Fake
   }
 
   @override
+  Future<void> updateBookmarks(List<Bookmark> items) async {
+    for (final b in items) {
+      await addBookmark(b);
+    }
+  }
+
+  @override
   Future<void> replaceLibraryData({
     required List<BookmarkCollection> collections,
     required List<Bookmark> bookmarks,

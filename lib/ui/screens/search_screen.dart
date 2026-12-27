@@ -1041,6 +1041,8 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
       );
     }
 
+    _prioritizeSearchBookmarks(results);
+
     return LayoutBuilder(
       builder: (context, constraints) {
         const horizontalPadding = AppDimensions.paddingLg * 2;

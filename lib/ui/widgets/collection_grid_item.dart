@@ -33,6 +33,14 @@ class _CollectionGridItemState extends ConsumerState<CollectionGridItem> {
   final GlobalKey _cardBodyKey = GlobalKey();
   bool _isMenuOpen = false;
 
+  @override
+  void dispose() {
+    if (_isMenuOpen) {
+      CollectionRadialMenu.dismiss();
+    }
+    super.dispose();
+  }
+
   Widget _buildFolderBox({bool showTab = true, bool isInteractive = true}) {
     final l10n = AppLocalizations.of(context)!;
     return FolderBox(

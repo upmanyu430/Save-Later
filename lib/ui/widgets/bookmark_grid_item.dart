@@ -79,6 +79,9 @@ class _BookmarkGridItemState extends ConsumerState<BookmarkGridItem>
 
   @override
   void dispose() {
+    if (_isMenuOpen) {
+      BookmarkRadialMenu.dismiss();
+    }
     _entranceTimer?.cancel();
     _entranceController?.dispose();
     super.dispose();

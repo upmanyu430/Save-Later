@@ -34,6 +34,13 @@ class _InMemoryFakeRepository extends Fake implements IsarRepository {
     }
     bookmarks.add(bookmark);
   }
+
+  @override
+  Future<void> updateBookmarks(List<Bookmark> items) async {
+    for (final b in items) {
+      await addBookmark(b);
+    }
+  }
 }
 
 void main() {
