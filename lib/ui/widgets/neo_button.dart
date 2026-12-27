@@ -232,6 +232,7 @@ class _NeoButtonState extends State<NeoButton>
           minSize: widget.minTouchTargetSize,
           child: hasShadow
               ? Stack(
+                  fit: StackFit.passthrough,
                   clipBehavior: Clip.none,
                   children: [
                     Positioned.fill(

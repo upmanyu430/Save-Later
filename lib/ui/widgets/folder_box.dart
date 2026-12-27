@@ -212,6 +212,7 @@ class FolderBox extends StatelessWidget {
       if (shadowOffset <= 0) return pressable;
 
       return Stack(
+        fit: StackFit.passthrough,
         clipBehavior: Clip.none,
         children: [
           if (tabWidth != null)

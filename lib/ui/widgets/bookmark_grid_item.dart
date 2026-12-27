@@ -159,6 +159,7 @@ class _BookmarkGridItemState extends ConsumerState<BookmarkGridItem>
       maintainAnimation: true,
       maintainSize: true,
       child: Stack(
+        fit: StackFit.passthrough,
         clipBehavior: Clip.none,
         children: [
           Positioned.fill(

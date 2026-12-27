@@ -1655,6 +1655,7 @@ class _OpenLinkButtonState extends State<_OpenLinkButton> with SingleTickerProvi
             }
           },
           child: Stack(
+            fit: StackFit.passthrough,
             clipBehavior: Clip.none,
             children: [
               Positioned.fill(
