@@ -51,6 +51,7 @@ class BookmarkRadialMenu {
     if (_overlayEntry != null) return;
     _onDismissedCallback = onDismissed;
     final l10n = AppLocalizations.of(context)!;
+    final container = ProviderScope.containerOf(context, listen: false);
 
     final actions = [
       BookmarkRadialMenuAction(
@@ -78,7 +79,7 @@ class BookmarkRadialMenu {
         color: const Color(0xFFFFD166),
         labelColor: const Color(0xFFFFD166),
         onTap: () async {
-          await ref.read(bookmarkNotifierProvider.notifier).togglePin(bookmark);
+          await container.read(bookmarkNotifierProvider.notifier).togglePin(bookmark);
         },
       ),
       BookmarkRadialMenuAction(
@@ -107,7 +108,7 @@ class BookmarkRadialMenu {
           final confirmed =
               await DeleteConfirmationDialog.show(context: context);
           if (!confirmed) return;
-          await ref
+          await container
               .read(bookmarkNotifierProvider.notifier)
               .deleteBookmark(bookmark);
         },

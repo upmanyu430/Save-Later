@@ -48,6 +48,7 @@ class CollectionRadialMenu {
     if (_overlayEntry != null) return;
     _onDismissedCallback = onDismissed;
     final l10n = AppLocalizations.of(context)!;
+    final container = ProviderScope.containerOf(context, listen: false);
 
     final actions = [
       CollectionRadialMenuAction(
@@ -77,7 +78,7 @@ class CollectionRadialMenu {
         color: const Color(0xFF7B61FF),
         labelColor: const Color(0xFF7B61FF),
         onTap: () async {
-          final bookmarks = await ref
+          final bookmarks = await container
               .read(repositoryProvider)
               .getBookmarksByCollection(collection.id);
           if (bookmarks.isEmpty) {
@@ -104,7 +105,7 @@ class CollectionRadialMenu {
             message: l10n.deleteCollectionMessage(collection.name),
           );
           if (!confirmed) return;
-          await ref
+          await container
               .read(collectionNotifierProvider.notifier)
               .deleteCollection(collection);
         },

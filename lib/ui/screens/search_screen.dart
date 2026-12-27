@@ -268,49 +268,57 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              _buildStatTab(
-                icon: Icons.folder_outlined,
-                count: '$collectionsCount',
-                label: l10n.collections,
-                isSelected: _selectedTab == LibraryTab.collections,
-                onTap: () => setState(() => _selectedTab =
-                    _selectedTab == LibraryTab.collections
-                        ? LibraryTab.overview
-                        : LibraryTab.collections),
-              ),
-              _buildStatTab(
-                icon: Icons.link,
-                count: '$bookmarksCount',
-                label: l10n.saves,
-                isSelected: _selectedTab == LibraryTab.saves,
-                onTap: () => setState(() => _selectedTab =
-                    _selectedTab == LibraryTab.saves
-                        ? LibraryTab.overview
-                        : LibraryTab.saves),
-              ),
-              _buildStatTab(
-                iconBuilder: (fg) => PinIcon(
-                  size: 20,
-                  isPinned: true,
-                  color: fg,
+              Expanded(
+                child: _buildStatTab(
+                  icon: Icons.folder_outlined,
+                  count: '$collectionsCount',
+                  label: l10n.collections,
+                  isSelected: _selectedTab == LibraryTab.collections,
+                  onTap: () => setState(() => _selectedTab =
+                      _selectedTab == LibraryTab.collections
+                          ? LibraryTab.overview
+                          : LibraryTab.collections),
                 ),
-                count: '$pinnedCount',
-                label: l10n.pinned,
-                isSelected: _selectedTab == LibraryTab.pinned,
-                onTap: () => setState(() => _selectedTab =
-                    _selectedTab == LibraryTab.pinned
-                        ? LibraryTab.overview
-                        : LibraryTab.pinned),
               ),
-              _buildStatTab(
-                icon: Icons.local_offer_outlined,
-                count: '$tagsCount',
-                label: l10n.tags,
-                isSelected: _selectedTab == LibraryTab.tags,
-                onTap: () => setState(() => _selectedTab =
-                    _selectedTab == LibraryTab.tags
-                        ? LibraryTab.overview
-                        : LibraryTab.tags),
+              Expanded(
+                child: _buildStatTab(
+                  icon: Icons.link,
+                  count: '$bookmarksCount',
+                  label: l10n.saves,
+                  isSelected: _selectedTab == LibraryTab.saves,
+                  onTap: () => setState(() => _selectedTab =
+                      _selectedTab == LibraryTab.saves
+                          ? LibraryTab.overview
+                          : LibraryTab.saves),
+                ),
+              ),
+              Expanded(
+                child: _buildStatTab(
+                  iconBuilder: (fg) => PinIcon(
+                    size: 20,
+                    isPinned: true,
+                    color: fg,
+                  ),
+                  count: '$pinnedCount',
+                  label: l10n.pinned,
+                  isSelected: _selectedTab == LibraryTab.pinned,
+                  onTap: () => setState(() => _selectedTab =
+                      _selectedTab == LibraryTab.pinned
+                          ? LibraryTab.overview
+                          : LibraryTab.pinned),
+                ),
+              ),
+              Expanded(
+                child: _buildStatTab(
+                  icon: Icons.local_offer_outlined,
+                  count: '$tagsCount',
+                  label: l10n.tags,
+                  isSelected: _selectedTab == LibraryTab.tags,
+                  onTap: () => setState(() => _selectedTab =
+                      _selectedTab == LibraryTab.tags
+                          ? LibraryTab.overview
+                          : LibraryTab.tags),
+                ),
               ),
             ],
           ),
@@ -1154,16 +1162,22 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                                   if (value.text.isEmpty) {
                                     return const SizedBox.shrink();
                                   }
-                                  return GestureDetector(
-                                    behavior: HitTestBehavior.opaque,
-                                    onTap: () {
-                                      _searchController.clear();
-                                    },
-                                    child: Padding(
-                                      padding: const EdgeInsets.symmetric(
-                                          horizontal: 4.0),
-                                      child: Icon(Icons.close,
-                                          color: colors.textPrimary, size: 20),
+                                  return Semantics(
+                                    button: true,
+                                    label: 'Clear search',
+                                    child: GestureDetector(
+                                      behavior: HitTestBehavior.opaque,
+                                      onTap: () {
+                                        _searchController.clear();
+                                      },
+                                      child: SizedBox(
+                                        width: 44,
+                                        height: 44,
+                                        child: Center(
+                                          child: Icon(Icons.close,
+                                              color: colors.textPrimary, size: 20),
+                                        ),
+                                      ),
                                     ),
                                   );
                                 },

@@ -238,7 +238,7 @@ class _BackupRestoreModalState extends ConsumerState<BackupRestoreModal> {
       final picked = await _pickFileWithExtensions(
         const ['csv', 'html', 'htm', 'json'],
       );
-      if (picked == null) return;
+      if (picked == null || !mounted) return;
 
       setState(() {
         _isBusy = true;
@@ -252,9 +252,8 @@ class _BackupRestoreModalState extends ConsumerState<BackupRestoreModal> {
         repository: repo,
       );
 
-      _invalidateLibraryProviders();
-
       if (!mounted) return;
+      _invalidateLibraryProviders();
       dismissAppModalSheet(context);
       final message = (result.importedCount == 0 && result.skippedCount == 0)
           ? l10n.importNoBookmarksFound
@@ -338,9 +337,8 @@ class _BackupRestoreModalState extends ConsumerState<BackupRestoreModal> {
         settingsNotifier: settingsNotifier,
       );
 
-      _invalidateLibraryProviders();
-
       if (!mounted) return;
+      _invalidateLibraryProviders();
       dismissAppModalSheet(context);
 
       final message = result.mode == BackupRestoreMode.replace

@@ -95,7 +95,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                                 fit: BoxFit.contain,
                                 errorBuilder: (_, __, ___) => NeoBox(
                                   color: AppTheme.accent,
-                                  borderColor: AppTheme.border,
+                                  borderColor: colors.border,
                                   shadowColor: colors.shadow,
                                   borderRadius: 18,
                                   shadowOffset: 0,
@@ -157,7 +157,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                         NeoButton(
                           onPressed: _isSubmitting ? null : _handleGetStarted,
                           color: AppTheme.accent,
-                          borderColor: AppTheme.border,
+                          borderColor: colors.border,
                           borderRadius: AppDimensions.radiusMd,
                           borderWidth: AppDimensions.borderWidthLg,
                           shadowOffset: AppDimensions.shadowOffsetXl,
@@ -231,7 +231,7 @@ class _WelcomeFeatureRow extends StatelessWidget {
               color: badgeColor,
               borderRadius: BorderRadius.circular(AppDimensions.radiusSm),
               border: Border.all(
-                color: AppTheme.border,
+                color: colors.border,
                 width: AppDimensions.borderWidthSm,
               ),
             ),

@@ -462,9 +462,10 @@ class _IconPickerScreenState extends State<IconPickerScreen> {
                                   child: Icon(
                                     item.icon,
                                     size: 24,
-                                    color: isSelected &&
-                                            BookmarkCollection.isWhiteIconColor(selectedColor)
-                                        ? Colors.white
+                                    color: isSelected
+                                        ? (BookmarkCollection.isWhiteIconColor(selectedColor)
+                                            ? Colors.white
+                                            : colors.onAccent)
                                         : colors.textPrimary,
                                   ),
                                 ),

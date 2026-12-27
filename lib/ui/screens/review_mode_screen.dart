@@ -343,12 +343,25 @@ class _ReviewModeScreenState extends ConsumerState<ReviewModeScreen> {
   final Map<int, Widget> _cachedCards = {};
   double? _cachedCardWidth;
   double? _cachedCardHeight;
+  Brightness? _cachedBrightness;
+  Locale? _cachedLocale;
+  TextScaler? _cachedTextScaler;
 
   Widget _getCardWidget(Bookmark b, double cardWidth, double cardHeight) {
-    if (_cachedCardWidth != cardWidth || _cachedCardHeight != cardHeight) {
+    final brightness = Theme.of(context).brightness;
+    final locale = Localizations.localeOf(context);
+    final textScaler = MediaQuery.textScalerOf(context);
+    if (_cachedCardWidth != cardWidth ||
+        _cachedCardHeight != cardHeight ||
+        _cachedBrightness != brightness ||
+        _cachedLocale != locale ||
+        _cachedTextScaler != textScaler) {
       _cachedCards.clear();
       _cachedCardWidth = cardWidth;
       _cachedCardHeight = cardHeight;
+      _cachedBrightness = brightness;
+      _cachedLocale = locale;
+      _cachedTextScaler = textScaler;
     }
     return _cachedCards.putIfAbsent(b.id, () {
       return RepaintBoundary(
@@ -761,43 +774,46 @@ class _ReviewModeScreenState extends ConsumerState<ReviewModeScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    reviewTitle,
-                    style: const TextStyle(
-                        color: Colors.grey,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: 1.5),
-                  ),
-                  ValueListenableBuilder<int>(
-                    valueListenable: _currentIndexNotifier,
-                    builder: (context, current, _) {
-                      return Row(
-                        crossAxisAlignment: CrossAxisAlignment.baseline,
-                        textBaseline: TextBaseline.alphabetic,
-                        children: [
-                          Text(
-                            (current + 1).toString().padLeft(2, '0'),
-                            style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 32,
-                                fontWeight: FontWeight.bold),
-                          ),
-                          Text(
-                            ' / ${unreadBookmarks.length.toString().padLeft(2, '0')}',
-                            style: const TextStyle(
-                                color: Colors.grey,
-                                fontSize: 18,
-                                fontWeight: FontWeight.w600),
-                          ),
-                        ],
-                      );
-                    },
-                  ),
-                ],
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      reviewTitle,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                          color: Colors.grey,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: 1.5),
+                    ),
+                    ValueListenableBuilder<int>(
+                      valueListenable: _currentIndexNotifier,
+                      builder: (context, current, _) {
+                        return Row(
+                          crossAxisAlignment: CrossAxisAlignment.baseline,
+                          textBaseline: TextBaseline.alphabetic,
+                          children: [
+                            Text(
+                              (current + 1).toString().padLeft(2, '0'),
+                              style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 32,
+                                  fontWeight: FontWeight.bold),
+                            ),
+                            Text(
+                              ' / ${unreadBookmarks.length.toString().padLeft(2, '0')}',
+                              style: const TextStyle(
+                                  color: Colors.grey,
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.w600),
+                            ),
+                          ],
+                        );
+                      },
+                    ),
+                  ],
+                ),
               ),
               SizedBox(
                 width: 45,
@@ -826,6 +842,30 @@ class _ReviewModeScreenState extends ConsumerState<ReviewModeScreen> {
             child: ValueListenableBuilder<int>(
               valueListenable: _currentIndexNotifier,
               builder: (context, current, _) {
+                if (unreadBookmarks.length > 20) {
+                  final progress = ((current + 1) / unreadBookmarks.length)
+                      .clamp(0.0, 1.0);
+                  return ClipRRect(
+                    borderRadius: BorderRadius.circular(999),
+                    child: Container(
+                      height: 8,
+                      color: const Color(0xFF333333),
+                      alignment: Alignment.centerLeft,
+                      child: FractionallySizedBox(
+                        widthFactor: progress,
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 260),
+                          curve: emilEaseOut,
+                          height: 8,
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFFFD166),
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                        ),
+                      ),
+                    ),
+                  );
+                }
                 return Row(
                   children: List.generate(unreadBookmarks.length, (index) {
                     return Expanded(
@@ -1114,6 +1154,9 @@ class _ReviewModeScreenState extends ConsumerState<ReviewModeScreen> {
                     child: BookmarkImage(
                       imageUrl: b.imageUrl,
                       url: b.url,
+                      cacheWidth: (cardWidth * MediaQuery.devicePixelRatioOf(context))
+                          .round()
+                          .clamp(320, 1280),
                       fallback: Center(
                         child: Text(
                           b.title != null && b.title!.isNotEmpty
@@ -1133,45 +1176,52 @@ class _ReviewModeScreenState extends ConsumerState<ReviewModeScreen> {
                   Positioned(
                     bottom: 14,
                     left: 14,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 10, vertical: 6),
-                      decoration: BoxDecoration(
-                        color: colors.card,
-                        borderRadius:
-                            BorderRadius.circular(AppDimensions.radiusSm),
-                        border: Border.all(color: colors.border, width: 2),
-                        boxShadow: [
-                          BoxShadow(
-                            color: colors.shadow,
-                            offset: const Offset(2.0, 2.0),
-                            blurRadius: 0,
-                            spreadRadius: 0,
-                          ),
-                        ],
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Container(
-                            width: 16,
-                            height: 16,
-                            decoration: BoxDecoration(
-                              color: collectionColor,
-                              borderRadius: BorderRadius.circular(4),
-                              border:
-                                  Border.all(color: colors.border, width: 2),
+                    right: 14,
+                    child: Align(
+                      alignment: Alignment.bottomLeft,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 10, vertical: 6),
+                        decoration: BoxDecoration(
+                          color: colors.card,
+                          borderRadius:
+                              BorderRadius.circular(AppDimensions.radiusSm),
+                          border: Border.all(color: colors.border, width: 2),
+                          boxShadow: [
+                            BoxShadow(
+                              color: colors.shadow,
+                              offset: const Offset(2.0, 2.0),
+                              blurRadius: 0,
+                              spreadRadius: 0,
                             ),
-                          ),
-                          const SizedBox(width: 6),
-                          Text(
-                            collectionName,
-                            style: TextStyle(
-                                fontWeight: FontWeight.bold,
-                                fontSize: 12,
-                                color: colors.textPrimary),
-                          ),
-                        ],
+                          ],
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Container(
+                              width: 16,
+                              height: 16,
+                              decoration: BoxDecoration(
+                                color: collectionColor,
+                                borderRadius: BorderRadius.circular(4),
+                                border:
+                                    Border.all(color: colors.border, width: 2),
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            Flexible(
+                              child: Text(
+                                collectionName,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 12,
+                                    color: colors.textPrimary),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   )

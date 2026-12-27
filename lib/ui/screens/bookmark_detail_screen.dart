@@ -277,11 +277,13 @@ class _BookmarkDetailScreenState extends ConsumerState<BookmarkDetailScreen> {
     if (cleanTag.isEmpty) return;
 
     await ref.read(bookmarkNotifierProvider.notifier).addTag(bookmark, cleanTag);
+    if (!mounted) return;
     setState(() {});
   }
 
   Future<void> _removeTag(String tag) async {
     await ref.read(bookmarkNotifierProvider.notifier).removeTag(bookmark, tag);
+    if (!mounted) return;
     setState(() {});
   }
 
@@ -566,9 +568,12 @@ class _BookmarkDetailScreenState extends ConsumerState<BookmarkDetailScreen> {
                               size: 24.0,
                             ),
                             const SizedBox(width: AppDimensions.paddingSm),
-                            Text(
-                              bookmark.sourceDomain ?? l10n.unknownSource,
-                              style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18, color: colors.textPrimary),
+                            Flexible(
+                              child: Text(
+                                bookmark.sourceDomain ?? l10n.unknownSource,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18, color: colors.textPrimary),
+                              ),
                             ),
                           ],
                         ),
@@ -786,12 +791,13 @@ class _BookmarkDetailScreenState extends ConsumerState<BookmarkDetailScreen> {
                                     l10n.refresh,
                                     () async {
                                       final confirmed = await _showRefreshDialog();
-                                      if (confirmed != true) return;
+                                      if (confirmed != true || !mounted) return;
 
                                       if (_notesEdited &&
                                           _notesController.text != _lastSavedNotes) {
                                         await _saveNotes(_notesController.text);
                                       }
+                                      if (!mounted) return;
                                       ref.read(bookmarkNotifierProvider.notifier).refreshMetadata(bookmark);
                                       if (context.mounted) {
                                         Navigator.of(context).pop();
@@ -805,7 +811,7 @@ class _BookmarkDetailScreenState extends ConsumerState<BookmarkDetailScreen> {
                                     l10n.delete,
                                     () async {
                                       final confirmed = await DeleteConfirmationDialog.show(context: context);
-                                      if (!confirmed) return;
+                                      if (!confirmed || !mounted) return;
 
                                       await ref.read(bookmarkNotifierProvider.notifier).deleteBookmark(bookmark);
                                       if (context.mounted) {

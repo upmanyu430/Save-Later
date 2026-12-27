@@ -346,7 +346,7 @@ class _CollectionDetailScreenState extends ConsumerState<CollectionDetailScreen>
           ? 'Permanently delete this link?'
           : 'Permanently delete these ${selectedBookmarks.length} links?',
     );
-    if (!confirmed) return;
+    if (!confirmed || !mounted) return;
 
     final toDelete = List<Bookmark>.from(selectedBookmarks);
     setState(() {
@@ -440,18 +440,17 @@ class _CollectionDetailScreenState extends ConsumerState<CollectionDetailScreen>
                               ],
                             ),
                             const SizedBox(height: AppDimensions.paddingSm),
-                            Row(
+                            Wrap(
+                              spacing: AppDimensions.paddingSm,
+                              runSpacing: AppDimensions.paddingSm,
                               children: [
                                 _buildSelectButton(l10n.selectAll, onTap: () {
                                   setState(() {
                                     _selectedIds.addAll(bookmarks.map((b) => b.id));
                                   });
                                 }),
-                                const SizedBox(width: AppDimensions.paddingSm),
                                 _buildSelectButton(l10n.share, onTap: () => _shareSelected(bookmarks)),
-                                const SizedBox(width: AppDimensions.paddingSm),
                                 _buildSelectButton(l10n.move, onTap: () => _moveSelected(bookmarks)),
-                                const SizedBox(width: AppDimensions.paddingSm),
                                 _buildSelectButton(
                                   l10n.delete,
                                   color: const Color(0xFFEF476F),

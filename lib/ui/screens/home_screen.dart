@@ -77,6 +77,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   }
 
   void _handleIncomingSharedText(String text) async {
+    if (!mounted) return;
     final extractedUrl = UrlHelper.extractUrl(text) ?? text.trim();
     if (!UrlHelper.isValidUrl(extractedUrl)) {
       showNoUrlDialog(context);
@@ -155,11 +156,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           await isar.bookmarks.put(b);
         }
       });
+      if (!mounted) return;
       ref.invalidate(bookmarksProvider);
       ref.invalidate(unsortedBookmarksProvider);
-      if (mounted) {
-        _pushRoute('/unsorted');
-      }
+      _pushRoute('/unsorted');
       return;
     }
     final url = UrlHelper.extractUrl(rawText) ?? rawText;
@@ -383,6 +383,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                 AppHaptics.lightImpact();
                                 final data = await Clipboard.getData(
                                     Clipboard.kTextPlain);
+                                if (!mounted) return;
                                 if (data != null &&
                                     data.text != null &&
                                     data.text!.isNotEmpty) {

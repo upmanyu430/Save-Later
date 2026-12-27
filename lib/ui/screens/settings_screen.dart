@@ -133,13 +133,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       cancelText: l10n.cancel,
     );
 
-    if (confirm == true) {
+    if (confirm == true && mounted) {
       final repo = ref.read(repositoryProvider);
       final isar = await repo.db;
       await isar.writeTxn(() async {
         await isar.clear();
       });
 
+      if (!mounted) return;
       ref.invalidate(collectionsProvider);
       ref.invalidate(allCollectionsProvider);
       ref.invalidate(singleCollectionProvider);
