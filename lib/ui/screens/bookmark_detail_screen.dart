@@ -453,8 +453,6 @@ class _BookmarkDetailScreenState extends ConsumerState<BookmarkDetailScreen> {
     }
 
     final l10n = AppLocalizations.of(context)!;
-    final placeholderIconSize =
-        (MediaQuery.sizeOf(context).width * 0.16).clamp(48.0, 80.0);
     final topInset = MediaQuery.paddingOf(context).top;
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle(
@@ -482,15 +480,10 @@ class _BookmarkDetailScreenState extends ConsumerState<BookmarkDetailScreen> {
                             MediaQuery.devicePixelRatioOf(context))
                         .round()
                         .clamp(320, 1440),
-                    fallback: Container(
-                      color: colors.surfaceSubtle,
-                      child: Center(
-                        child: Icon(
-                          Icons.link,
-                          size: placeholderIconSize,
-                          color: colors.textMuted,
-                        ),
-                      ),
+                    fallback: _NeoThumbnailFallback(
+                      domain: bookmark.sourceDomain,
+                      url: bookmark.url,
+                      collectionColor: bookmark.collection.value?.color,
                     ),
                   ),
 
@@ -2206,4 +2199,144 @@ class _TagAddButton extends StatelessWidget {
       ),
     );
   }
+}
+
+class _NeoThumbnailFallback extends StatelessWidget {
+  final String? domain;
+  final String url;
+  final Color? collectionColor;
+
+  const _NeoThumbnailFallback({
+    required this.domain,
+    required this.url,
+    this.collectionColor,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.appColors;
+    final isDark = context.isDarkMode;
+    final displayDomain = (domain != null && domain!.trim().isNotEmpty)
+        ? domain!.trim()
+        : (Uri.tryParse(url)?.host.replaceFirst(RegExp(r'^www\.'), '') ?? '');
+    final bgColor = isDark
+        ? colors.surfaceSubtle
+        : (collectionColor != null
+            ? Color.lerp(const Color(0xFFFFF8E7), collectionColor!, 0.14)!
+            : const Color(0xFFFFF8E7));
+    final dotColor = isDark
+        ? Colors.white.withValues(alpha: 0.08)
+        : colors.border.withValues(alpha: 0.10);
+
+    return ColoredBox(
+      color: bgColor,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          CustomPaint(painter: _DotGridPainter(dotColor: dotColor)),
+          Center(
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: 24, left: 24, right: 24),
+              child: Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+                decoration: BoxDecoration(
+                  color: colors.card,
+                  borderRadius: BorderRadius.circular(AppDimensions.radiusLg),
+                  border: Border.all(
+                    color: colors.border,
+                    width: AppDimensions.borderWidthLg,
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: colors.shadow,
+                      offset: const Offset(3.5, 3.5),
+                      blurRadius: 0,
+                    ),
+                  ],
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 44,
+                      height: 44,
+                      decoration: BoxDecoration(
+                        color: AppTheme.accent,
+                        borderRadius:
+                            BorderRadius.circular(AppDimensions.radiusMd),
+                        border: Border.all(color: colors.border, width: 2.5),
+                      ),
+                      child: Center(
+                        child: FaviconImage(
+                          domain:
+                              displayDomain.isNotEmpty ? displayDomain : null,
+                          url: url,
+                          size: 24,
+                        ),
+                      ),
+                    ),
+                    if (displayDomain.isNotEmpty) ...[
+                      const SizedBox(width: 14),
+                      Flexible(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              displayDomain,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w900,
+                                letterSpacing: -0.3,
+                                color: colors.textPrimary,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              'NO PREVIEW IMAGE',
+                              style: TextStyle(
+                                fontSize: 10,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: 0.8,
+                                color: colors.textSecondary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _DotGridPainter extends CustomPainter {
+  final Color dotColor;
+
+  const _DotGridPainter({required this.dotColor});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()..color = dotColor;
+    const spacing = 18.0;
+    const radius = 1.6;
+    for (double y = spacing / 2; y < size.height; y += spacing) {
+      for (double x = spacing / 2; x < size.width; x += spacing) {
+        canvas.drawCircle(Offset(x, y), radius, paint);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _DotGridPainter oldDelegate) =>
+      oldDelegate.dotColor != dotColor;
 }
