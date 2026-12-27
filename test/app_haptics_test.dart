@@ -262,9 +262,8 @@ void main() {
       expect(AppHaptics.isEnabled, isFalse);
 
       hapticCalls.clear();
-      final copyButton = find.text('Copy user ID');
-      await tester.ensureVisible(copyButton);
-      await tester.tap(copyButton);
+      await tester.ensureVisible(switches.at(1));
+      await tester.tap(switches.at(1));
       await tester.pumpAndSettle();
       expect(hapticCalls, isEmpty);
     });

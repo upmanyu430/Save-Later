@@ -133,7 +133,7 @@ void main() {
     expect(shadow.offset, const Offset(2.8, 2.8));
   });
 
-  testWidgets('MovedSuccessDialog has dark shadow (Offset(2.8, 2.8))', (WidgetTester tester) async {
+  testWidgets('MovedSuccessDialog card container has 55dp rounded border and dark outline', (WidgetTester tester) async {
     await tester.pumpWidget(
       MaterialApp(
         localizationsDelegates: const [
@@ -154,13 +154,13 @@ void main() {
 
     await tester.pumpAndSettle();
 
-    final dialog = tester.widget<MovedSuccessDialog>(find.byType(MovedSuccessDialog));
-    final container = tester.widget<Container>(find.descendant(of: find.byWidget(dialog), matching: find.byType(Container)).first);
-    final boxDecoration = container.decoration as BoxDecoration;
-    expect(boxDecoration.boxShadow, isNotNull);
-    final shadow = boxDecoration.boxShadow!.first;
-    expect(shadow.color, AppTheme.border);
-    expect(shadow.offset, const Offset(2.8, 2.8));
+    final containers = tester.widgetList<Container>(find.byType(Container));
+    final modalContainer = containers.firstWhere(
+      (c) => c.decoration is BoxDecoration && (c.decoration as BoxDecoration).borderRadius == BorderRadius.circular(55),
+    );
+    final boxDecoration = modalContainer.decoration as BoxDecoration;
+    expect(boxDecoration.borderRadius, BorderRadius.circular(55));
+    expect(boxDecoration.border, Border.all(color: AppTheme.border, width: 2.5));
   });
 
   testWidgets('BookmarkDetailScreen card container has reduced dark shadow (Offset(2.8, 2.8))', (WidgetTester tester) async {

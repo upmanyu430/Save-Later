@@ -7,8 +7,9 @@ class TagHelper {
   static String normalize(String tag) {
     return tag
         .trim()
+        .replaceFirst(RegExp(r'^#+'), '')
         .toLowerCase()
-        .replaceAll(RegExp(r'[\s._\-–—/\\,;:!?"`~#]+'), '');
+        .replaceAll(RegExp(r'[\s._\-–—/\\,;:!?"`~]+'), '');
   }
 
   /// Checks if [newTag] is canonically equivalent to any tag in [existingTags].
