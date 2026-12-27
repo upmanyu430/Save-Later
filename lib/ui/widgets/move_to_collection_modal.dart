@@ -201,14 +201,15 @@ class _MoveToCollectionModalState extends ConsumerState<MoveToCollectionModal> {
                               ),
                               const SizedBox(height: 12),
                               // Collections List
-                              AnimatedSize(
+                              AnimatedSwitcher(
                                 duration: const Duration(milliseconds: 200),
-                                curve: Curves.easeOutCubic,
-                                alignment: Alignment.topCenter,
+                                switchInCurve: Curves.easeOutCubic,
+                                switchOutCurve: Curves.easeInCubic,
                                 child: collectionsAsync.when(
                                 data: (collections) {
                                   if (collections.isEmpty) {
                                     return Padding(
+                                      key: const ValueKey('collections_empty'),
                                       padding: const EdgeInsets.symmetric(vertical: 24.0),
                                       child: Center(
                                         child: Text(
@@ -226,6 +227,7 @@ class _MoveToCollectionModalState extends ConsumerState<MoveToCollectionModal> {
                                   final selected = _selectedCollection;
 
                                   return ListView.separated(
+                                    key: const ValueKey('collections_data'),
                                     shrinkWrap: true,
                                     addAutomaticKeepAlives: false,
                                     addRepaintBoundaries: false,
@@ -334,12 +336,14 @@ class _MoveToCollectionModalState extends ConsumerState<MoveToCollectionModal> {
                                   );
                                 },
                                 loading: () => const Center(
+                                  key: ValueKey('collections_loading'),
                                   child: Padding(
                                     padding: EdgeInsets.symmetric(vertical: 32),
                                     child: CircularProgressIndicator(),
                                   ),
                                 ),
                                 error: (e, _) => Center(
+                                  key: ValueKey('collections_error'),
                                   child: Padding(
                                     padding: const EdgeInsets.all(16),
                                     child: Text(

@@ -364,15 +364,16 @@ class _ShareSaveModalState extends ConsumerState<ShareSaveModal> {
                         const SizedBox(height: 10),
 
                         // Collections List
-                        AnimatedSize(
+                        AnimatedSwitcher(
                           duration: const Duration(milliseconds: 200),
-                          curve: Curves.easeOutCubic,
-                          alignment: Alignment.topCenter,
+                          switchInCurve: Curves.easeOutCubic,
+                          switchOutCurve: Curves.easeInCubic,
                           child: collectionsAsync.when(
                           data: (collections) {
                             final selected = _selectedCollection;
 
                             return ListView.separated(
+                              key: const ValueKey('share_collections_data'),
                               shrinkWrap: true,
                               addAutomaticKeepAlives: false,
                               addRepaintBoundaries: false,
@@ -496,10 +497,12 @@ class _ShareSaveModalState extends ConsumerState<ShareSaveModal> {
                               );
                             },
                             loading: () => const Padding(
+                              key: ValueKey('share_collections_loading'),
                               padding: EdgeInsets.symmetric(vertical: 32),
                               child: Center(child: CircularProgressIndicator()),
                             ),
                             error: (e, _) => Padding(
+                              key: const ValueKey('share_collections_error'),
                               padding: const EdgeInsets.symmetric(vertical: 16),
                               child: Text(
                                 e.toString(),

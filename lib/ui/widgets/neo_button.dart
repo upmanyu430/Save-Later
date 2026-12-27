@@ -160,6 +160,58 @@ class _NeoButtonState extends State<NeoButton>
       child: widget.child,
     );
 
+    final List<BoxShadow> focusShadows = _isFocused
+        ? [
+            BoxShadow(
+              color: colors.border,
+              offset: Offset.zero,
+              spreadRadius: 4.0,
+              blurRadius: 0,
+            ),
+            BoxShadow(
+              color: accentFocusColor,
+              offset: Offset.zero,
+              spreadRadius: 2.5,
+              blurRadius: 0,
+            ),
+          ]
+        : const [];
+
+    final buttonSurface = Container(
+      padding: widget.padding,
+      decoration: BoxDecoration(
+        color: widget.color,
+        borderRadius: resolvedBorderRadius,
+        border: Border.all(
+          color: resolvedBorderColor,
+          width: widget.borderWidth,
+        ),
+        boxShadow: focusShadows.isNotEmpty ? focusShadows : null,
+      ),
+      child: staticChild,
+    );
+
+    final animatedButton = RepaintBoundary(
+      child: AnimatedBuilder(
+        animation: _animation,
+        child: buttonSurface,
+        builder: (context, child) {
+          final t = _animation.value;
+          final pressOffset = baseOffset * t;
+          // Subtle scale compression (0.97 at peak press) simulating mechanical depression.
+          final scale = 1.0 - (t * 0.03);
+
+          return Transform.translate(
+            offset: pressOffset,
+            child: Transform.scale(
+              scale: scale,
+              child: child,
+            ),
+          );
+        },
+      ),
+    );
+
     Widget interactive = Listener(
       behavior: HitTestBehavior.opaque,
       onPointerDown: _isEnabled ? _onPointerDown : null,
@@ -178,68 +230,27 @@ class _NeoButtonState extends State<NeoButton>
         onTapCancel: _isEnabled ? _handleTapCancel : null,
         child: _NeoTouchTarget(
           minSize: widget.minTouchTargetSize,
-          child: RepaintBoundary(
-            child: AnimatedBuilder(
-              animation: _animation,
-              child: staticChild,
-              builder: (context, child) {
-                final t = _animation.value;
-                final pressOffset = baseOffset * t;
-                final currentShadow = baseOffset * (1.0 - t).clamp(0.0, 1.0);
-                // Subtle scale compression (0.97 at peak press) simulating mechanical depression.
-                final scale = 1.0 - (t * 0.03);
-
-                final List<BoxShadow> shadows = [];
-                // Solid crisp neo-brutalist focus rings when focused
-                if (_isFocused) {
-                  shadows.addAll([
-                    BoxShadow(
-                      color: colors.border,
-                      offset: Offset.zero,
-                      spreadRadius: 4.0,
-                      blurRadius: 0,
-                    ),
-                    BoxShadow(
-                      color: accentFocusColor,
-                      offset: Offset.zero,
-                      spreadRadius: 2.5,
-                      blurRadius: 0,
-                    ),
-                  ]);
-                }
-                if (hasShadow) {
-                  shadows.add(
-                    BoxShadow(
-                      color: resolvedShadowColor,
-                      offset: currentShadow,
-                      blurRadius: 0,
-                      spreadRadius: 0,
-                    ),
-                  );
-                }
-
-                return Transform.translate(
-                  offset: pressOffset,
-                  child: Transform.scale(
-                    scale: scale,
-                    child: Container(
-                      padding: widget.padding,
-                      decoration: BoxDecoration(
-                        color: widget.color,
-                        borderRadius: resolvedBorderRadius,
-                        border: Border.all(
-                          color: resolvedBorderColor,
-                          width: widget.borderWidth,
+          child: hasShadow
+              ? Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    Positioned.fill(
+                      child: IgnorePointer(
+                        child: Transform.translate(
+                          offset: baseOffset,
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              color: resolvedShadowColor,
+                              borderRadius: resolvedBorderRadius,
+                            ),
+                          ),
                         ),
-                        boxShadow: shadows.isNotEmpty ? shadows : null,
                       ),
-                      child: child,
                     ),
-                  ),
-                );
-              },
-            ),
-          ),
+                    animatedButton,
+                  ],
+                )
+              : animatedButton,
         ),
       ),
     );

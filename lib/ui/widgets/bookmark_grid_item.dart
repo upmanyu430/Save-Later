@@ -144,44 +144,63 @@ class _BookmarkGridItemState extends ConsumerState<BookmarkGridItem>
       isRefreshing: isRefreshing,
     );
 
-    Widget item = NeoPressable(
-      enableFeedback: widget.enableFeedback,
-      onTap: isBusy
-          ? null
-          : () {
-              if (widget.isSelectMode) {
-                if (widget.onSelectTapped != null) widget.onSelectTapped!();
-              } else {
-                // Defer markAsRead so it does not trigger Riverpod provider invalidation during the animation
-                Future.delayed(const Duration(milliseconds: 400), () {
-                  if (mounted) {
-                    ref.read(bookmarkNotifierProvider.notifier).markAsRead(widget.bookmark);
-                  }
-                });
-                context.push('/bookmark/${widget.bookmark.id}', extra: widget.bookmark);
-              }
-            },
-      onLongPressStart: isBusy ? null : _handleLongPressStart,
-      onLongPressMoveUpdate: isBusy ? null : _handleLongPressMoveUpdate,
-      onLongPressEnd: isBusy ? null : _handleLongPressEnd,
-      onLongPressCancel: isBusy ? null : _handleLongPressCancel,
-      scaleSquash: isBusy ? 0.0 : 0.025,
-      child: staticCardContent,
-      childBuilder: (context, t, shadowOffset, child) {
-        return Visibility(
-          visible: !_isMenuOpen,
-          maintainState: true,
-          maintainAnimation: true,
-          maintainSize: true,
-          child: Container(
-            key: _cardKey,
-            child: _wrapCardShell(
-              shadowOffset: shadowOffset,
-              content: child!,
+    final colors = context.appColors;
+    final cardShell = Container(
+      key: _cardKey,
+      child: _wrapCardShell(
+        shadowOffset: 0.0,
+        content: staticCardContent,
+      ),
+    );
+
+    Widget item = Visibility(
+      visible: !_isMenuOpen,
+      maintainState: true,
+      maintainAnimation: true,
+      maintainSize: true,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Positioned.fill(
+            child: IgnorePointer(
+              child: Transform.translate(
+                offset: const Offset(2.0, 2.0),
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: colors.shadow,
+                    borderRadius: BorderRadius.circular(_cardRadius),
+                  ),
+                ),
+              ),
             ),
           ),
-        );
-      },
+          NeoPressable(
+            enableFeedback: widget.enableFeedback,
+            onTap: isBusy
+                ? null
+                : () {
+                    if (widget.isSelectMode) {
+                      if (widget.onSelectTapped != null) widget.onSelectTapped!();
+                    } else {
+                      // Defer markAsRead so it does not trigger Riverpod provider invalidation during the animation
+                      Future.delayed(const Duration(milliseconds: 400), () {
+                        if (mounted) {
+                          ref.read(bookmarkNotifierProvider.notifier).markAsRead(widget.bookmark);
+                        }
+                      });
+                      context.push('/bookmark/${widget.bookmark.id}', extra: widget.bookmark);
+                    }
+                  },
+            onLongPressStart: isBusy ? null : _handleLongPressStart,
+            onLongPressMoveUpdate: isBusy ? null : _handleLongPressMoveUpdate,
+            onLongPressEnd: isBusy ? null : _handleLongPressEnd,
+            onLongPressCancel: isBusy ? null : _handleLongPressCancel,
+            scaleSquash: isBusy ? 0.0 : 0.025,
+            child: cardShell,
+            childBuilder: (context, t, shadowOffset, child) => child!,
+          ),
+        ],
+      ),
     );
 
     if (_entranceController != null &&

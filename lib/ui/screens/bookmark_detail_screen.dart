@@ -1654,76 +1654,94 @@ class _OpenLinkButtonState extends State<_OpenLinkButton> with SingleTickerProvi
               });
             }
           },
-          child: RepaintBoundary(
-            child: AnimatedBuilder(
-              animation: _animation,
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Positioned.fill(
+                child: IgnorePointer(
+                  child: Transform.translate(
+                    offset: const Offset(2.0, 2.0),
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: colors.shadow,
+                        borderRadius:
+                            BorderRadius.circular(AppDimensions.radiusXl),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              RepaintBoundary(
+                child: AnimatedBuilder(
+                  animation: _animation,
+                  child: NeoBox(
+                    color: const Color(0xFFFFD166), // Yellow
+                    shadowColor: colors.shadow,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppDimensions.paddingLg,
+                      vertical: 6.8,
+                    ),
+                    borderRadius: AppDimensions.radiusXl,
+                    shadowOffset: 0.0,
+                    child: Row(
                       children: [
-                        Text(
-                          l10n.openLink,
-                          style: TextStyle(
-                            fontSize: 16.0,
-                            fontWeight: FontWeight.w800,
-                            color: colors.onAccent,
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                l10n.openLink,
+                                style: TextStyle(
+                                  fontSize: 16.0,
+                                  fontWeight: FontWeight.w800,
+                                  color: colors.onAccent,
+                                ),
+                              ),
+                              Text(
+                                displayUrl,
+                                style: TextStyle(
+                                  fontSize: 12.0,
+                                  fontWeight: FontWeight.w600,
+                                  color: colors.onAccent,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ],
                           ),
                         ),
-                        Text(
-                          displayUrl,
-                          style: TextStyle(
-                            fontSize: 12.0,
-                            fontWeight: FontWeight.w600,
+                        Container(
+                          padding: const EdgeInsets.all(5.0),
+                          decoration: BoxDecoration(
                             color: colors.onAccent,
+                            shape: BoxShape.circle,
                           ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
+                          child: const Icon(
+                            Icons.arrow_outward,
+                            color: Colors.white,
+                            size: 19.0,
+                          ),
                         ),
                       ],
                     ),
                   ),
-                  Container(
-                    padding: const EdgeInsets.all(5.0),
-                    decoration: BoxDecoration(
-                      color: colors.onAccent,
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Icon(
-                      Icons.arrow_outward,
-                      color: Colors.white,
-                      size: 19.0,
-                    ),
-                  ),
-                ],
-              ),
-              builder: (context, child) {
-                final t = _animation.value;
-                const shadowOffset = 2.0;
-                final currentOffset = t * shadowOffset;
-                final currentShadow = (1.0 - t).clamp(0.0, 1.0) * shadowOffset;
-                final scale = 1.0 - (t * 0.02);
+                  builder: (context, child) {
+                    final t = _animation.value;
+                    const shadowOffset = 2.0;
+                    final currentOffset = t * shadowOffset;
+                    final scale = 1.0 - (t * 0.02);
 
-                return Transform.translate(
-                  offset: Offset(currentOffset, currentOffset),
-                  child: Transform.scale(
-                    scale: scale,
-                    child: NeoBox(
-                      color: const Color(0xFFFFD166), // Yellow
-                      shadowColor: colors.shadow,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppDimensions.paddingLg,
-                        vertical: 6.8,
+                    return Transform.translate(
+                      offset: Offset(currentOffset, currentOffset),
+                      child: Transform.scale(
+                        scale: scale,
+                        child: child,
                       ),
-                      borderRadius: AppDimensions.radiusXl,
-                      shadowOffset: currentShadow,
-                      child: child!,
-                    ),
-                  ),
-                );
-              },
-            ),
+                    );
+                  },
+                ),
+              ),
+            ],
           ),
         ),
       ),
@@ -1907,11 +1925,16 @@ class _AddTagSheetState extends ConsumerState<_AddTagSheet>
                             mainAxisSize: MainAxisSize.min,
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
-                              AnimatedSize(
-                                duration: const Duration(milliseconds: 200),
-                                curve: Curves.easeOutCubic,
-                                alignment: Alignment.topCenter,
-                                child: Column(
+                              RepaintBoundary(
+                                child: AnimatedSwitcher(
+                                  duration: const Duration(milliseconds: 160),
+                                  switchInCurve: Curves.easeOutCubic,
+                                  switchOutCurve: Curves.easeInCubic,
+                                  child: KeyedSubtree(
+                                    key: ValueKey<String>(
+                                      '$isDuplicateOnBookmark|${canonicalMatch ?? ''}|${cleanQuery.isEmpty}|${suggestions.length}',
+                                    ),
+                                    child: Column(
                                   mainAxisSize: MainAxisSize.min,
                                   crossAxisAlignment:
                                       CrossAxisAlignment.stretch,
@@ -2108,6 +2131,8 @@ class _AddTagSheetState extends ConsumerState<_AddTagSheet>
                                         ),
                                     ],
                                   ],
+                                ),
+                                  ),
                                 ),
                               ),
                               const SizedBox(height: AppDimensions.paddingLg),

@@ -851,17 +851,25 @@ class _ReviewModeScreenState extends ConsumerState<ReviewModeScreen> {
                       height: 8,
                       color: const Color(0xFF333333),
                       alignment: Alignment.centerLeft,
-                      child: FractionallySizedBox(
-                        widthFactor: progress,
-                        child: AnimatedContainer(
-                          duration: const Duration(milliseconds: 260),
-                          curve: emilEaseOut,
+                      child: TweenAnimationBuilder<double>(
+                        tween: Tween<double>(end: progress),
+                        duration: const Duration(milliseconds: 260),
+                        curve: emilEaseOut,
+                        child: Container(
+                          width: double.infinity,
                           height: 8,
                           decoration: BoxDecoration(
                             color: const Color(0xFFFFD166),
                             borderRadius: BorderRadius.circular(999),
                           ),
                         ),
+                        builder: (context, value, child) {
+                          return Transform.scale(
+                            scaleX: value,
+                            alignment: Alignment.centerLeft,
+                            child: child,
+                          );
+                        },
                       ),
                     ),
                   );

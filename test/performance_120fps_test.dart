@@ -474,4 +474,89 @@ void main() {
       await tester.pumpAndSettle();
     },
   );
+
+  testWidgets(
+    'NeoButton does not rebuild Container/BoxDecoration across 120fps press frames',
+    (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme,
+          home: Scaffold(
+            body: Center(
+              child: NeoButton(
+                enableFeedback: false,
+                onPressed: () {},
+                child: const Text('Static Surface'),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final containerFinder = find.descendant(
+        of: find.byType(NeoButton),
+        matching: find.byType(Container),
+      );
+      final containerBefore = tester.widget<Container>(containerFinder.first);
+
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.text('Static Surface')),
+      );
+      for (var i = 0; i < 6; i++) {
+        await tester.pump(const Duration(microseconds: 8333));
+        expect(
+          identical(tester.widget<Container>(containerFinder.first), containerBefore),
+          isTrue,
+        );
+      }
+
+      await gesture.up();
+      await tester.pumpAndSettle();
+    },
+  );
+
+  testWidgets(
+    'FolderBox does not rebuild body Container/BoxDecoration across 120fps press frames',
+    (tester) async {
+      await tester.pumpWidget(
+        _wrapWithLocalizations(
+          Scaffold(
+            body: Center(
+              child: SizedBox(
+                width: 180,
+                height: 160,
+                child: FolderBox(
+                  title: 'Static Folder',
+                  itemCountText: '5 items',
+                  folderColor: AppTheme.accent,
+                  onTap: () {},
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final bodyFinder = find.ancestor(
+        of: find.text('Static Folder'),
+        matching: find.byType(Container),
+      );
+      final bodyBefore = tester.widget<Container>(bodyFinder.first);
+
+      final gesture =
+          await tester.startGesture(tester.getCenter(find.text('Static Folder')));
+      for (var i = 0; i < 6; i++) {
+        await tester.pump(const Duration(microseconds: 8333));
+        expect(
+          identical(tester.widget<Container>(bodyFinder.first), bodyBefore),
+          isTrue,
+        );
+      }
+
+      await gesture.up();
+      await tester.pumpAndSettle();
+    },
+  );
 }
