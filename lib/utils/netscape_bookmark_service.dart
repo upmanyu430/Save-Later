@@ -48,7 +48,7 @@ class NetscapeBookmarkService {
   static const HtmlEscape _attrEscape = HtmlEscape(HtmlEscapeMode.attribute);
   static const HtmlEscape _textEscape = HtmlEscape(HtmlEscapeMode.element);
 
-  static const List<String> _defaultPalette = [
+  static const List<String> defaultPalette = [
     'FFD166',
     'FF9EAA',
     '3AC19F',
@@ -58,6 +58,26 @@ class NetscapeBookmarkService {
     '2ECC71',
     'E74C3C',
   ];
+
+  static DateTime dateFromEpoch(int value) {
+    if (value < 100000000000) {
+      return DateTime.fromMillisecondsSinceEpoch(value * 1000);
+    }
+    if (value >= 100000000000000) {
+      return DateTime.fromMicrosecondsSinceEpoch(value);
+    }
+    return DateTime.fromMillisecondsSinceEpoch(value);
+  }
+
+  static Uri? validateHttpUri(String rawUrl) {
+    final uri = Uri.tryParse(rawUrl.trim());
+    if (uri == null) return null;
+    final scheme = uri.scheme.toLowerCase();
+    if ((scheme != 'http' && scheme != 'https') || uri.host.isEmpty) {
+      return null;
+    }
+    return uri;
+  }
 
   /// Generates a standard Netscape Bookmark HTML document from collections and bookmarks.
   static String generateNetscapeHtml({
@@ -307,11 +327,8 @@ class NetscapeBookmarkService {
     List<String> folderPath,
   ) {
     final rawHref = anchor.attributes['href']?.trim() ?? '';
-    final uri = Uri.tryParse(rawHref);
-    if (uri == null ||
-        (uri.scheme.toLowerCase() != 'http' &&
-            uri.scheme.toLowerCase() != 'https') ||
-        uri.host.isEmpty) {
+    final uri = validateHttpUri(rawHref);
+    if (uri == null) {
       return null;
     }
 
@@ -321,13 +338,7 @@ class NetscapeBookmarkService {
     if (addDateRaw != null && addDateRaw.isNotEmpty) {
       final epoch = int.tryParse(addDateRaw);
       if (epoch != null && epoch > 0) {
-        if (epoch < 100000000000) {
-          createdAt = DateTime.fromMillisecondsSinceEpoch(epoch * 1000);
-        } else if (epoch >= 100000000000000) {
-          createdAt = DateTime.fromMicrosecondsSinceEpoch(epoch);
-        } else {
-          createdAt = DateTime.fromMillisecondsSinceEpoch(epoch);
-        }
+        createdAt = dateFromEpoch(epoch);
       }
     }
 
@@ -389,7 +400,7 @@ class NetscapeBookmarkService {
     final existingCollections = await repository.getAllCollections();
     final collectionLookup = <String, BookmarkCollection>{};
     for (final c in existingCollections) {
-      collectionLookup[_collectionKey(c.parentId, c.name)] = c;
+      collectionLookup[collectionKey(c.parentId, c.name)] = c;
     }
 
     var collectionsCreated = 0;
@@ -401,12 +412,12 @@ class NetscapeBookmarkService {
       for (final rawSegment in path) {
         final clean = BookmarkCollection.sanitizeName(rawSegment);
         if (clean.isEmpty) continue;
-        final key = _collectionKey(current?.id, clean);
+        final key = collectionKey(current?.id, clean);
         var match = collectionLookup[key];
         if (match == null) {
-          final colorHex = _defaultPalette[
+          final colorHex = defaultPalette[
               (existingCollections.length + collectionsCreated) %
-                  _defaultPalette.length];
+                  defaultPalette.length];
           match = BookmarkCollection()
             ..name = clean
             ..colorHex = colorHex
@@ -423,6 +434,7 @@ class NetscapeBookmarkService {
       return current;
     }
 
+    final newBookmarks = <Bookmark>[];
     for (final entry in entries) {
       final normalizedUrl = entry.url.trim().toLowerCase();
       if (existingUrls.contains(normalizedUrl)) {
@@ -449,9 +461,13 @@ class NetscapeBookmarkService {
         bookmark.collection.value = targetCollection;
       }
 
-      await repository.addBookmark(bookmark);
+      newBookmarks.add(bookmark);
       existingUrls.add(normalizedUrl);
       importedCount++;
+    }
+
+    if (newBookmarks.isNotEmpty) {
+      await repository.updateBookmarks(newBookmarks);
     }
 
     return BookmarkImportResult(
@@ -461,6 +477,6 @@ class NetscapeBookmarkService {
     );
   }
 
-  static String _collectionKey(int? parentId, String name) =>
+  static String collectionKey(int? parentId, String name) =>
       '${parentId ?? 'root'}::${name.trim().toLowerCase()}';
 }

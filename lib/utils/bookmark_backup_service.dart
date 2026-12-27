@@ -218,16 +218,7 @@ class BookmarkBackupService {
   static const int currentSchemaVersion = 1;
   static const String appIdentifier = 'save_later';
 
-  static const List<String> _defaultPalette = [
-    'FFD166',
-    'FF9EAA',
-    '3AC19F',
-    '4A90E2',
-    'B19CD9',
-    'F39C12',
-    '2ECC71',
-    'E74C3C',
-  ];
+  static List<String> get _defaultPalette => NetscapeBookmarkService.defaultPalette;
 
   static const List<String> _csvHeaders = [
     'title',
@@ -1269,6 +1260,7 @@ class BookmarkBackupService {
       oldToTargetCollection[rec.id] = match;
     }
 
+    final newBookmarks = <Bookmark>[];
     var restored = 0;
     var skipped = 0;
     for (final rec in payload.bookmarks) {
@@ -1297,9 +1289,13 @@ class BookmarkBackupService {
         bookmark.collection.value = linked;
       }
 
-      await repository.addBookmark(bookmark);
+      newBookmarks.add(bookmark);
       existingUrls.add(normalizedUrl);
       restored++;
+    }
+
+    if (newBookmarks.isNotEmpty) {
+      await repository.updateBookmarks(newBookmarks);
     }
 
     return BackupRestoreResult(
@@ -1506,7 +1502,7 @@ class BookmarkBackupService {
   }
 
   static String _collectionKey(int? parentId, String name) =>
-      '${parentId ?? 'root'}::${name.trim().toLowerCase()}';
+      NetscapeBookmarkService.collectionKey(parentId, name);
 
   static String _normalizeHeader(String raw) =>
       raw.trim().toLowerCase().replaceAll(RegExp(r'[\s_\-]'), '');
@@ -1582,17 +1578,8 @@ class BookmarkBackupService {
     return DateTime.now();
   }
 
-  static DateTime _dateFromEpoch(int value) {
-    // 10-digit values (~1.7B) are Unix seconds; 13-digit values are milliseconds;
-    // 16-digit values are microseconds.
-    if (value < 100000000000) {
-      return DateTime.fromMillisecondsSinceEpoch(value * 1000);
-    }
-    if (value >= 100000000000000) {
-      return DateTime.fromMicrosecondsSinceEpoch(value);
-    }
-    return DateTime.fromMillisecondsSinceEpoch(value);
-  }
+  static DateTime _dateFromEpoch(int value) =>
+      NetscapeBookmarkService.dateFromEpoch(value);
 
   static DateTime _parseChromeWebkitTime(dynamic value) {
     final micros = _parseInt(value);

@@ -334,7 +334,6 @@ class BookmarkNotifier extends StateNotifier<AsyncValue<void>> {
     final resolvedTag = TagHelper.resolveTag(clean, allExistingTags);
 
     final repo = ref.read(repositoryProvider);
-    await _ensureCollectionLoaded(bookmark);
     bookmark.tags = List.from(bookmark.tags)..add(resolvedTag);
     await repo.updateBookmark(bookmark);
     if (!mounted) return;
@@ -364,6 +363,7 @@ class BookmarkNotifier extends StateNotifier<AsyncValue<void>> {
       if (!mounted || cancelToken.isCancelled) return;
 
       final url = _normalizeHttpUrl(UrlHelper.extractUrl(bookmark.url) ?? bookmark.url);
+      if (!UrlHelper.isValidUrl(url)) return;
       final resolvedUrl = await _metadataFetcher.resolveFinalUrl(
         url,
         cancelToken: cancelToken,
@@ -442,7 +442,6 @@ class BookmarkNotifier extends StateNotifier<AsyncValue<void>> {
 
   Future<void> removeTag(Bookmark bookmark, String tag) async {
     final repo = ref.read(repositoryProvider);
-    await _ensureCollectionLoaded(bookmark);
     bookmark.tags = List.from(bookmark.tags)..remove(tag);
     await repo.updateBookmark(bookmark);
     if (!mounted) return;
@@ -451,7 +450,6 @@ class BookmarkNotifier extends StateNotifier<AsyncValue<void>> {
 
   Future<void> markAsUnread(Bookmark bookmark) async {
     final repo = ref.read(repositoryProvider);
-    await _ensureCollectionLoaded(bookmark);
     bookmark.isRead = false;
     await repo.updateBookmark(bookmark);
     if (!mounted) return;
@@ -460,7 +458,6 @@ class BookmarkNotifier extends StateNotifier<AsyncValue<void>> {
 
   Future<void> markAsRead(Bookmark bookmark) async {
     final repo = ref.read(repositoryProvider);
-    await _ensureCollectionLoaded(bookmark);
     bookmark.isRead = true;
     await repo.updateBookmark(bookmark);
     if (!mounted) return;
@@ -469,7 +466,6 @@ class BookmarkNotifier extends StateNotifier<AsyncValue<void>> {
 
   Future<void> togglePin(Bookmark bookmark) async {
     final repo = ref.read(repositoryProvider);
-    await _ensureCollectionLoaded(bookmark);
     bookmark.isPinned = !bookmark.isPinned;
     await repo.updateBookmark(bookmark);
     if (!mounted) return;
@@ -510,7 +506,6 @@ class BookmarkNotifier extends StateNotifier<AsyncValue<void>> {
 
   Future<void> updateNotes(Bookmark bookmark, String notes) async {
     final repo = ref.read(repositoryProvider);
-    await _ensureCollectionLoaded(bookmark);
     bookmark.notes = notes;
     await repo.updateBookmark(bookmark);
     if (!mounted) return;
@@ -521,7 +516,6 @@ class BookmarkNotifier extends StateNotifier<AsyncValue<void>> {
     final trimmed = title.trim();
     if (trimmed.isEmpty) return;
     final repo = ref.read(repositoryProvider);
-    await _ensureCollectionLoaded(bookmark);
     bookmark.title = trimmed;
     bookmark.isTitleCustom = true;
     await repo.updateBookmark(bookmark);
@@ -535,7 +529,6 @@ class BookmarkNotifier extends StateNotifier<AsyncValue<void>> {
     bool isCustom = true,
   }) async {
     final repo = ref.read(repositoryProvider);
-    await _ensureCollectionLoaded(bookmark);
     bookmark.imageUrl = imageUrl;
     bookmark.isImageCustom = isCustom;
     await repo.updateBookmark(bookmark);
