@@ -234,6 +234,7 @@ class UrlHelper {
   static String fallbackPreviewUrl(String url, {int width = 1200}) {
     final trimmed = url.trim();
     if (trimmed.isEmpty) return trimmed;
+    if (isInstagramUrl(trimmed)) return '';
     return 'https://image.thum.io/get/width/$width/crop/900/noanimate/$trimmed';
   }
 
@@ -352,6 +353,19 @@ class UrlHelper {
     final normalized = host.trim().toLowerCase();
     return normalized == 'instagram.com' ||
         normalized.endsWith('.instagram.com');
+  }
+
+  /// Returns true when [url] points to an Instagram host.
+  static bool isInstagramUrl(String url) {
+    final trimmed = url.trim();
+    if (trimmed.isEmpty) return false;
+    final normalized =
+        trimmed.startsWith(RegExp(r'https?:\/\/', caseSensitive: false))
+            ? trimmed
+            : 'https://$trimmed';
+    final uri = Uri.tryParse(normalized);
+    if (uri == null) return false;
+    return isInstagramHost(uri.host);
   }
 
   /// Cleans Instagram's `og:title` (e.g. `Author on Instagram: "Caption #tag"`)

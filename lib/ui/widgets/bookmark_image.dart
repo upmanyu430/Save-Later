@@ -169,8 +169,17 @@ class _BookmarkImageState extends State<BookmarkImage>
     super.dispose();
   }
 
-  bool get _hasStoredImage =>
-      widget.imageUrl != null && widget.imageUrl!.trim().isNotEmpty;
+  bool get _hasStoredImage {
+    final raw = widget.imageUrl?.trim();
+    if (raw == null || raw.isEmpty) return false;
+    // Ignore previously-stored thum.io screenshots for login-walled Instagram
+    // links so they don't display Instagram's sign-up modal.
+    if (UrlHelper.isInstagramUrl(widget.url) &&
+        raw.toLowerCase().contains('thum.io')) {
+      return false;
+    }
+    return true;
+  }
 
   static String? _localFilePath(String? raw) {
     if (raw == null) return null;
@@ -255,7 +264,10 @@ class _BookmarkImageState extends State<BookmarkImage>
       }
     }
     final url = _networkUrl();
-    if (url.trim().isEmpty) return;
+    if (url.trim().isEmpty) {
+      _advanceStage();
+      return;
+    }
 
     final syncFile = _cache.getCachedFileSync(url);
     if (syncFile != null) {

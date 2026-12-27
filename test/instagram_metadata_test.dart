@@ -36,6 +36,20 @@ void main() {
       );
     });
 
+    test('isInstagramUrl matches Instagram URLs only', () {
+      expect(UrlHelper.isInstagramUrl('https://www.instagram.com/reel/abc/'), isTrue);
+      expect(UrlHelper.isInstagramUrl('instagram.com/p/xyz'), isTrue);
+      expect(UrlHelper.isInstagramUrl('https://example.com'), isFalse);
+      expect(UrlHelper.isInstagramUrl(''), isFalse);
+    });
+
+    test('fallbackPreviewUrl skips thum.io for Instagram URLs', () {
+      expect(
+        UrlHelper.fallbackPreviewUrl('https://www.instagram.com/reel/DhTglSEhP81/'),
+        isEmpty,
+      );
+    });
+
     test('cleanInstagramTitle preserves hashtag-only caption', () {
       const raw = 'Creator on Instagram: "#photography #sunset"';
       expect(
